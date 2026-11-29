@@ -1,7 +1,10 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { createClientSelfBooking } from "@/app/actions/client-booking";
+import { useActionState, useMemo, useState } from "react";
+import {
+  createClientSelfBooking,
+  type ClientBookingState,
+} from "@/app/actions/client-booking";
 import { SubmitButton } from "@/components/ui";
 import {
   Field,
@@ -18,9 +21,12 @@ import {
   buildDaySlots,
   localDayKey,
   parseLocalDayKey,
+  snapDurationMin,
   type BusyInterval,
   type PostShiftCover,
 } from "@/lib/client-slots";
+
+const initialBookingState: ClientBookingState = { error: null };
 
 type VehicleOption = {
   id: string;
@@ -108,6 +114,10 @@ export function ClientBookingForm({
   );
   const [dayKey, setDayKey] = useState(dayKeys[0] ?? todayKey);
   const [slotKey, setSlotKey] = useState("");
+  const [bookingState, bookingAction] = useActionState(
+    createClientSelfBooking,
+    initialBookingState,
+  );
 
   const busyIntervals: BusyInterval[] = useMemo(
     () =>
@@ -134,9 +144,8 @@ export function ClientBookingForm({
     selectedServiceIds.includes(s.id),
   );
 
-  const durationMin = Math.max(
-    15,
-    selectedServices.reduce((sum, s) => sum + s.durationMin, 0),
+  const durationMin = snapDurationMin(
+    selectedServices.reduce((sum, s) => sum + s.durationMin, 0) || 30,
   );
   const priceRub = selectedServices.reduce(
     (sum, s) =>
@@ -214,10 +223,19 @@ export function ClientBookingForm({
 
   return (
     <FormCard className="max-w-xl">
-      <form action={createClientSelfBooking} className="space-y-5">
+      <form action={bookingAction} className="space-y-5">
         <p className="rounded-lg bg-[var(--paper)]/80 px-3 py-2 text-sm text-[var(--ink-soft)]">
           Клиент: <span className="font-semibold text-[var(--ink)]">{phone}</span>
         </p>
+
+        {bookingState.error ? (
+          <p
+            className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-900"
+            role="alert"
+          >
+            {bookingState.error}
+          </p>
+        ) : null}
 
         {showVehicleSelect ? (
           <Field label="Автомобиль" htmlFor="vehicleId">
@@ -348,6 +366,9 @@ export function ClientBookingForm({
 
         <div>
           <p className="mb-1.5 text-sm font-semibold text-[var(--ink)]">Время</p>
+          <p className="mb-2 text-xs text-[var(--ink-soft)]">
+            Слоты каждые 30 минут. Занятые — серые.
+          </p>
           {daySlots.length === 0 ? (
             <p className="rounded-md border border-[var(--line)] bg-[var(--paper)]/60 px-3 py-3 text-sm text-[var(--ink-soft)]">
               На этот день слотов нет.

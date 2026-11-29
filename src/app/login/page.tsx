@@ -1,18 +1,47 @@
 import { redirect } from "next/navigation";
 import { loginAs } from "@/app/actions/auth";
-import { DEMO_ACCOUNTS, getSession, homeForRole } from "@/lib/auth";
-import { BrandMark, SubmitButton } from "@/components/ui";
+import {
+  DEMO_LOGIN_ACCOUNTS,
+  getSession,
+  homeForRole,
+} from "@/lib/auth";
+import { getSiteContext } from "@/lib/site-mode";
+import { BrandMark, ButtonLink, SubmitButton } from "@/components/ui";
 import { prisma } from "@/lib/prisma";
 
-export default async function LoginPage() {
+export default async function LoginPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ staff?: string; as?: string }>;
+}) {
   const session = await getSession();
   if (session) {
     redirect(homeForRole(session.membership.role));
   }
 
+  const site = await getSiteContext();
+  const params = await searchParams;
+  const staffOnly =
+    site.mode === "tenant" &&
+    (params.staff === "1" || params.staff === "true");
+  const clientOnly =
+    site.mode === "tenant" &&
+    !staffOnly &&
+    (params.as === "client" || !params.as);
+
+  const accounts = DEMO_LOGIN_ACCOUNTS.filter((account) => {
+    if (staffOnly) {
+      return account.email !== "client@demo.local";
+    }
+    if (clientOnly) {
+      return account.email === "client@demo.local";
+    }
+    return true;
+  });
+
   const users = await prisma.user.findMany({
     where: {
-      email: { in: DEMO_ACCOUNTS.map((a) => a.email) },
+      email: { in: DEMO_LOGIN_ACCOUNTS.map((a) => a.email) },
     },
     include: {
       memberships: {
@@ -24,21 +53,44 @@ export default async function LoginPage() {
 
   const byEmail = Object.fromEntries(users.map((u) => [u.email, u]));
 
+  const title = staffOnly
+    ? "Вход для сотрудников"
+    : clientOnly
+      ? "Вход для клиента"
+      : "Демо-вход";
+  const subtitle = staffOnly
+    ? "Кабинет владельца, администратора или сотрудника этой точки."
+    : clientOnly
+      ? "Личный кабинет: запись онлайн и история визитов. Пароль пока не нужен — демо-режим."
+      : "Только демо: выберите одну из четырёх ролей. Пароль не нужен, cookie сохранится на 14 дней.";
+
   return (
     <div className="grain relative flex min-h-screen flex-col">
       <header className="mx-auto flex w-full max-w-6xl items-center justify-between px-4 py-6 sm:px-6">
         <BrandMark className="text-xl text-[var(--ink)]" />
+        {site.mode === "tenant" ? (
+          staffOnly ? (
+            <ButtonLink href="/login?as=client" variant="ghost">
+              Клиенту
+            </ButtonLink>
+          ) : (
+            <ButtonLink href="/login?staff=1" variant="ghost">
+              Сотрудникам
+            </ButtonLink>
+          )
+        ) : (
+          <ButtonLink href="/" variant="ghost">
+            На главную
+          </ButtonLink>
+        )}
       </header>
 
       <main className="mx-auto flex w-full max-w-lg flex-1 flex-col justify-center px-4 pb-16 sm:px-6">
         <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--accent)]">
-          Демо-вход
+          {site.mode === "demo" ? "demo.washcore.ru" : "Кабинет точки"}
         </p>
-        <h1 className="brand-mark mt-3 text-4xl text-[var(--ink)]">Войти</h1>
-        <p className="mt-3 text-[var(--ink-soft)]">
-          Настоящая авторизация пока заглушка: выберите роль — cookie
-          сохранится на 14 дней. Пароль не нужен.
-        </p>
+        <h1 className="brand-mark mt-3 text-4xl text-[var(--ink)]">{title}</h1>
+        <p className="mt-3 text-[var(--ink-soft)]">{subtitle}</p>
 
         {users.length === 0 ? (
           <div className="mt-8 rounded-xl border border-dashed border-[var(--line)] bg-white/70 p-6 text-sm text-[var(--ink-soft)]">
@@ -50,7 +102,7 @@ export default async function LoginPage() {
           </div>
         ) : (
           <ul className="mt-8 space-y-3">
-            {DEMO_ACCOUNTS.map((account) => {
+            {accounts.map((account) => {
               const user = byEmail[account.email];
               if (!user) return null;
               const org = user.memberships[0]?.organization;
@@ -83,7 +135,9 @@ export default async function LoginPage() {
                         {account.description}
                       </span>
                     </div>
-                    <SubmitButton>Войти как {account.label.toLowerCase()}</SubmitButton>
+                    <SubmitButton>
+                      Войти как {account.label.toLowerCase()}
+                    </SubmitButton>
                   </form>
                 </li>
               );

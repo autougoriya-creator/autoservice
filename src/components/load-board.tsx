@@ -3,6 +3,7 @@ import {
   BOARD_HOURS,
   BOARD_START_HOUR,
   BOARD_END_HOUR,
+  assignOverlapLanes,
   blockLayout,
   type BoardBlock,
 } from "@/lib/load-board";
@@ -69,6 +70,12 @@ export function LoadBoardGrid({
 
         {posts.map((post) => {
           const rowBlocks = blocks.filter((b) => b.postId === post.id);
+          const laneMap = assignOverlapLanes(rowBlocks);
+          const maxLanes = Math.max(
+            1,
+            ...rowBlocks.map((b) => laneMap.get(b.id)?.laneCount ?? 1),
+          );
+          const trackHeightPx = Math.max(192, maxLanes * 88);
           const postStart = post.workStartHour ?? BOARD_START_HOUR;
           const postEnd = post.workEndHour ?? BOARD_END_HOUR;
           return (
@@ -88,7 +95,10 @@ export function LoadBoardGrid({
                     : `${rowBlocks.length} занят.`}
                 </p>
               </div>
-              <div className="relative h-48 bg-[var(--paper)]/30">
+              <div
+                className="relative bg-[var(--paper)]/30"
+                style={{ height: trackHeightPx }}
+              >
                 <div
                   className="pointer-events-none absolute inset-0 grid"
                   style={{
@@ -112,15 +122,27 @@ export function LoadBoardGrid({
                       block.startsAt,
                       block.durationMin,
                     );
+                    const laneInfo = laneMap.get(block.id) ?? {
+                      lane: 0,
+                      laneCount: 1,
+                    };
+                    const laneGapPx = 4;
+                    const laneHeight =
+                      (trackHeightPx - laneGapPx * (laneInfo.laneCount + 1)) /
+                      laneInfo.laneCount;
+                    const topPx =
+                      laneGapPx + laneInfo.lane * (laneHeight + laneGapPx);
                     return (
                       <Link
                         key={`${block.kind}-${block.id}`}
                         href={block.href}
                         title={`${block.title} · ${statusText(block.kind, block.status)}`}
-                        className={`absolute top-2 bottom-2 overflow-hidden rounded-md border px-2 py-1.5 transition hover:brightness-95 ${blockTone(block.kind, block.status)}`}
+                        className={`absolute overflow-hidden rounded-md border px-2 py-1.5 transition hover:brightness-95 ${blockTone(block.kind, block.status)}`}
                         style={{
                           left: `${leftPct}%`,
                           width: `${widthPct}%`,
+                          top: topPx,
+                          height: Math.max(44, laneHeight),
                         }}
                       >
                         <p className="truncate text-xs font-semibold leading-tight">

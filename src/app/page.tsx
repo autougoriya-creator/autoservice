@@ -1,9 +1,19 @@
 import { getSession, homeForRole } from "@/lib/auth";
+import { getSiteContext } from "@/lib/site-mode";
 import { BrandMark, ButtonLink } from "@/components/ui";
 
 export default async function LandingPage() {
   const session = await getSession();
+  const site = await getSiteContext();
 
+  if (site.mode === "tenant") {
+    return <TenantLanding sessionHome={session ? homeForRole(session.membership.role) : null} />;
+  }
+
+  return <DemoLanding sessionHome={session ? homeForRole(session.membership.role) : null} />;
+}
+
+function DemoLanding({ sessionHome }: { sessionHome: string | null }) {
   return (
     <div className="grain relative flex min-h-screen flex-col overflow-hidden">
       <div
@@ -18,16 +28,13 @@ export default async function LandingPage() {
       <header className="relative z-10 mx-auto flex w-full max-w-6xl items-center justify-between px-4 py-6 sm:px-6">
         <BrandMark className="text-xl text-[var(--ink)] sm:text-2xl" />
         <nav className="flex items-center gap-3">
-          {session ? (
-            <ButtonLink
-              href={homeForRole(session.membership.role)}
-              variant="dark"
-            >
+          {sessionHome ? (
+            <ButtonLink href={sessionHome} variant="dark">
               В кабинет
             </ButtonLink>
           ) : (
             <ButtonLink href="/login" variant="ghost">
-              Войти
+              Демо-вход
             </ButtonLink>
           )}
         </nav>
@@ -36,20 +43,21 @@ export default async function LandingPage() {
       <section className="relative z-10 mx-auto flex w-full max-w-6xl flex-1 flex-col justify-center px-4 pb-20 pt-8 sm:px-6 lg:pb-28">
         <div className="max-w-xl">
           <p className="animate-rise text-xs font-semibold uppercase tracking-[0.22em] text-[var(--accent)]">
-            SaaS для автомоек и сервисов
+            Демо · demo.washcore.ru
           </p>
           <h1 className="animate-rise-delay brand-mark mt-4 text-5xl leading-[1.05] text-[var(--ink)] sm:text-6xl lg:text-7xl">
             Autoservice
           </h1>
           <p className="animate-rise-delay-2 mt-5 max-w-md text-lg leading-relaxed text-[var(--ink-soft)]">
-            Запись клиентов, загрузка постов и личный кабинет с историей
-            заказов — в одном сервисе для вашей точки.
+            Готовая точка «Автомойка Север»: четыре кабинета без пароля —
+            владелец, администратор, сотрудник и клиент.
           </p>
           <div className="animate-rise-delay-2 mt-8 flex flex-wrap gap-3">
-            <ButtonLink href="/login">Открыть демо</ButtonLink>
-            <ButtonLink href="/login" variant="ghost">
-              Войти как клиент
-            </ButtonLink>
+            {sessionHome ? (
+              <ButtonLink href={sessionHome}>Продолжить</ButtonLink>
+            ) : (
+              <ButtonLink href="/login">Войти в демо</ButtonLink>
+            )}
           </div>
         </div>
 
@@ -64,9 +72,59 @@ export default async function LandingPage() {
         </p>
         <p className="mt-2 font-medium text-white">Автомойка Север</p>
         <p className="mt-1 text-sm text-white/65">
-          Владелец · персонал · клиент — готовые входы без пароля
+          Владелец · администратор · сотрудник · клиент
         </p>
       </aside>
+    </div>
+  );
+}
+
+function TenantLanding({ sessionHome }: { sessionHome: string | null }) {
+  return (
+    <div className="grain relative flex min-h-screen flex-col overflow-hidden">
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(196,92,38,0.12),transparent_55%),linear-gradient(180deg,var(--paper)_0%,var(--paper-deep)_100%)]"
+      />
+
+      <header className="relative z-10 mx-auto flex w-full max-w-6xl items-center justify-between px-4 py-6 sm:px-6">
+        <BrandMark className="text-xl text-[var(--ink)] sm:text-2xl" />
+        <nav className="flex items-center gap-3">
+          {sessionHome ? (
+            <ButtonLink href={sessionHome} variant="dark">
+              В кабинет
+            </ButtonLink>
+          ) : (
+            <ButtonLink href="/login?staff=1" variant="ghost">
+              Войти
+            </ButtonLink>
+          )}
+        </nav>
+      </header>
+
+      <section className="relative z-10 mx-auto flex w-full max-w-lg flex-1 flex-col justify-center px-4 pb-20 pt-8 sm:px-6">
+        <p className="animate-rise text-center text-xs font-semibold uppercase tracking-[0.22em] text-[var(--accent)]">
+          Онлайн-запись
+        </p>
+        <h1 className="animate-rise-delay brand-mark mt-4 text-center text-4xl leading-[1.05] text-[var(--ink)] sm:text-5xl">
+          Autoservice
+        </h1>
+        <p className="animate-rise-delay-2 mx-auto mt-4 max-w-md text-center text-base leading-relaxed text-[var(--ink-soft)]">
+          Запишитесь на мойку в личном кабинете или войдите, если вы уже клиент
+          этой точки.
+        </p>
+        <div className="animate-rise-delay-2 mt-8 flex flex-col items-stretch gap-3 sm:mx-auto sm:w-full sm:max-w-xs">
+          {sessionHome ? (
+            <ButtonLink href={sessionHome} className="justify-center">
+              В кабинет
+            </ButtonLink>
+          ) : (
+            <ButtonLink href="/login?as=client" className="justify-center">
+              Войти как клиент
+            </ButtonLink>
+          )}
+        </div>
+      </section>
     </div>
   );
 }
@@ -79,7 +137,7 @@ function HeroVisualMobile() {
       </p>
       <p className="brand-mark mt-3 text-2xl">Посты · запись · ЛК</p>
       <p className="mt-3 text-sm text-white/70">
-        Каркас MVP: мультитенантность, роли и экраны без склада и live-камер.
+        Демо-вход по четырём ролям: без пароля, сразу в нужный кабинет.
       </p>
     </div>
   );
