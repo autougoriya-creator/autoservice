@@ -1,8 +1,12 @@
 import { requireSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { CLIENT_SLOT_SNAP_MIN } from "@/lib/client-slots";
 import { workOrderDuration } from "@/lib/work-order";
 import { ClientBookingForm } from "@/components/client-booking-form";
 import { EmptyStub, SectionTitle } from "@/components/ui";
+
+/** Уже идущие записи/ЗН тоже блокируют слоты — смотрим назад как на сервере. */
+const BUSY_LOOKBACK_MS = 8 * 60 * 60 * 1000;
 
 export default async function ClientBookPage() {
   const session = await requireSession(["CLIENT"]);
@@ -34,8 +38,10 @@ export default async function ClientBookPage() {
     );
   }
 
-  const horizon = new Date();
+  const now = new Date();
+  const horizon = new Date(now);
   horizon.setDate(horizon.getDate() + 15);
+  const busyFrom = new Date(now.getTime() - BUSY_LOOKBACK_MS);
 
   const [services, posts, bookings, workOrders, staffShifts] =
     await Promise.all([
@@ -51,7 +57,8 @@ export default async function ClientBookPage() {
       prisma.booking.findMany({
         where: {
           organizationId: orgId,
-          startsAt: { gte: new Date(), lte: horizon },
+          // Не только будущие старты: запись с 11:00 на 90 мин всё ещё занимает 12:00
+          startsAt: { gte: busyFrom, lte: horizon },
           workOrderId: null,
         },
         select: {
@@ -70,7 +77,7 @@ export default async function ClientBookPage() {
           organizationId: orgId,
           postId: { not: null },
           startsAt: { lte: horizon },
-          endsAt: { gte: new Date() },
+          endsAt: { gte: now },
         },
         select: {
           postId: true,
@@ -92,7 +99,9 @@ export default async function ClientBookPage() {
       .filter(
         (b) =>
           b.postId != null &&
-          bookingBusyStatuses.has(String(b.status)),
+          bookingBusyStatuses.has(String(b.status)) &&
+          // ещё не закончились
+          b.startsAt.getTime() + Math.max(1, b.durationMin) * 60_000 > now.getTime(),
       )
       .map((b) => ({
         startsAtIso: b.startsAt.toISOString(),
@@ -100,17 +109,27 @@ export default async function ClientBookPage() {
         postId: b.postId as string,
       })),
     ...workOrders
-      .filter(
-        (wo) =>
-          wo.postId != null &&
-          wo.scheduledAt != null &&
-          wo.scheduledAt >= new Date() &&
-          wo.scheduledAt <= horizon &&
-          woBusyStatuses.has(String(wo.status)),
-      )
+      .filter((wo) => {
+        if (
+          wo.postId == null ||
+          wo.scheduledAt == null ||
+          !woBusyStatuses.has(String(wo.status))
+        ) {
+          return false;
+        }
+        if (wo.scheduledAt > horizon || wo.scheduledAt < busyFrom) return false;
+        const dur = Math.max(
+          CLIENT_SLOT_SNAP_MIN,
+          workOrderDuration(wo.lines),
+        );
+        return wo.scheduledAt.getTime() + dur * 60_000 > now.getTime();
+      })
       .map((wo) => ({
         startsAtIso: (wo.scheduledAt as Date).toISOString(),
-        durationMin: Math.max(15, workOrderDuration(wo.lines)),
+        durationMin: Math.max(
+          CLIENT_SLOT_SNAP_MIN,
+          workOrderDuration(wo.lines),
+        ),
         postId: wo.postId as string,
       })),
   ];
