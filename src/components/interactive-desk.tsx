@@ -16,6 +16,7 @@ import {
   BOARD_END_HOUR,
   BOARD_SNAP_MIN,
   BOARD_WINDOW_MIN,
+  assignOverlapLanes,
   clampBoardMinutes,
   dateFromDayOffset,
   offsetFromPct,
@@ -508,6 +509,12 @@ export function InteractiveDesk({
 
           {posts.map((post) => {
             const rowBlocks = displayBlocks.filter((b) => b.postId === post.id);
+            const laneMap = assignOverlapLanes(rowBlocks);
+            const maxLanes = Math.max(
+              1,
+              ...rowBlocks.map((b) => laneMap.get(b.id)?.laneCount ?? 1),
+            );
+            const trackHeightPx = Math.max(192, maxLanes * 88);
             const postStart = post.workStartHour ?? BOARD_START_HOUR;
             const postEnd = post.workEndHour ?? BOARD_END_HOUR;
             const muteLeftPct = Math.max(
@@ -541,9 +548,10 @@ export function InteractiveDesk({
                   ref={(el) => {
                     trackRefs.current[post.id] = el;
                   }}
-                  className={`relative h-48 bg-[var(--paper)]/30 ${
+                  className={`relative bg-[var(--paper)]/30 ${
                     readOnly ? "cursor-default" : "cursor-cell"
                   }`}
+                  style={{ height: trackHeightPx }}
                   onClick={(e) => onTrackClick(post.id, e)}
                 >
                   <div
@@ -582,6 +590,16 @@ export function InteractiveDesk({
                     const leftPct = pctFromOffset(offset);
                     const widthPct = pctFromOffset(block.durationMin);
                     const active = selectedId === block.id;
+                    const laneInfo = laneMap.get(block.id) ?? {
+                      lane: 0,
+                      laneCount: 1,
+                    };
+                    const laneGapPx = 4;
+                    const laneHeight =
+                      (trackHeightPx - laneGapPx * (laneInfo.laneCount + 1)) /
+                      laneInfo.laneCount;
+                    const topPx =
+                      laneGapPx + laneInfo.lane * (laneHeight + laneGapPx);
                     return (
                       <div
                         key={`${block.kind}-${block.id}`}
@@ -606,7 +624,7 @@ export function InteractiveDesk({
                           }
                         }}
                         onPointerDown={(e) => beginDrag(e, block, "move")}
-                        className={`absolute top-2 bottom-2 overflow-hidden rounded-md border px-2 py-1.5 ${
+                        className={`absolute overflow-hidden rounded-md border px-2 py-1.5 ${
                           readOnly ? "" : "touch-none"
                         } ${blockTone(block.kind, block.status)} ${
                           active ? "ring-2 ring-[var(--accent)] ring-offset-1" : ""
@@ -616,6 +634,8 @@ export function InteractiveDesk({
                         style={{
                           left: `${leftPct}%`,
                           width: `${Math.max(widthPct, 2.5)}%`,
+                          top: topPx,
+                          height: Math.max(44, laneHeight),
                         }}
                       >
                         <p className="truncate text-xs font-semibold leading-tight">

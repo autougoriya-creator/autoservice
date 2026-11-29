@@ -1,8 +1,10 @@
-import { BOARD_SNAP_MIN } from "@/lib/load-board";
 import {
   slotCoveredByShift,
   type PostShiftCover,
 } from "@/lib/post-booking-gate";
+
+/** Шаг слотов самозаписи клиента (мин). Стол админа может оставаться 15. */
+export const CLIENT_SLOT_SNAP_MIN = 30;
 
 export type BusyInterval = {
   startsAt: Date;
@@ -75,8 +77,8 @@ export function formatTimeLabel(d: Date) {
 
 export function snapDurationMin(durationMin: number) {
   return Math.max(
-    BOARD_SNAP_MIN,
-    Math.round(durationMin / BOARD_SNAP_MIN) * BOARD_SNAP_MIN,
+    CLIENT_SLOT_SNAP_MIN,
+    Math.round(durationMin / CLIENT_SLOT_SNAP_MIN) * CLIENT_SLOT_SNAP_MIN,
   );
 }
 
@@ -125,7 +127,7 @@ export function buildDaySlots(params: {
   for (
     let minuteOfDay = earliestStart * 60;
     minuteOfDay + duration <= latestEnd * 60;
-    minuteOfDay += BOARD_SNAP_MIN
+    minuteOfDay += CLIENT_SLOT_SNAP_MIN
   ) {
     const startsAt = new Date(day);
     startsAt.setHours(0, 0, 0, 0);

@@ -185,3 +185,101 @@ export function isSameLocalDay(a: Date, b: Date) {
     a.getDate() === b.getDate()
   );
 }
+
+export type BlockLane = {
+  lane: number;
+  laneCount: number;
+};
+
+function blockRange(startsAt: Date | string, durationMin: number) {
+  const start = new Date(startsAt).getTime();
+  const end = start + Math.max(BOARD_SNAP_MIN, durationMin) * 60_000;
+  return { start, end };
+}
+
+/**
+ * Раскладка пересекающихся плашек по «дорожкам» внутри поста,
+ * чтобы записи не накладывались друг на друга.
+ */
+export function assignOverlapLanes(
+  blocks: { id: string; startsAt: Date | string; durationMin: number }[],
+): Map<string, BlockLane> {
+  const result = new Map<string, BlockLane>();
+  if (blocks.length === 0) return result;
+
+  const sorted = [...blocks].sort((a, b) => {
+    const aStart = new Date(a.startsAt).getTime();
+    const bStart = new Date(b.startsAt).getTime();
+    if (aStart !== bStart) return aStart - bStart;
+    return b.durationMin - a.durationMin;
+  });
+
+  const ranges = new Map(
+    sorted.map((b) => [b.id, blockRange(b.startsAt, b.durationMin)] as const),
+  );
+
+  // Компоненты связности по пересечению интервалов
+  const parent = new Map<string, string>();
+  const find = (id: string): string => {
+    const p = parent.get(id) ?? id;
+    if (p !== id) {
+      const root = find(p);
+      parent.set(id, root);
+      return root;
+    }
+    return id;
+  };
+  const union = (a: string, b: string) => {
+    const ra = find(a);
+    const rb = find(b);
+    if (ra !== rb) parent.set(ra, rb);
+  };
+  for (const b of sorted) parent.set(b.id, b.id);
+  for (let i = 0; i < sorted.length; i++) {
+    const a = ranges.get(sorted[i].id)!;
+    for (let j = i + 1; j < sorted.length; j++) {
+      const b = ranges.get(sorted[j].id)!;
+      if (a.start < b.end && b.start < a.end) {
+        union(sorted[i].id, sorted[j].id);
+      }
+    }
+  }
+
+  const groups = new Map<string, typeof sorted>();
+  for (const block of sorted) {
+    const root = find(block.id);
+    const list = groups.get(root) ?? [];
+    list.push(block);
+    groups.set(root, list);
+  }
+
+  for (const group of groups.values()) {
+    type Active = { end: number; lane: number };
+    const active: Active[] = [];
+    const laneById = new Map<string, number>();
+    let maxLane = 0;
+
+    for (const block of group) {
+      const { start, end } = ranges.get(block.id)!;
+      for (let i = active.length - 1; i >= 0; i--) {
+        if (active[i].end <= start) active.splice(i, 1);
+      }
+      const used = new Set(active.map((a) => a.lane));
+      let lane = 0;
+      while (used.has(lane)) lane += 1;
+      maxLane = Math.max(maxLane, lane);
+      laneById.set(block.id, lane);
+      active.push({ end, lane });
+    }
+
+    const laneCount = maxLane + 1;
+    for (const block of group) {
+      result.set(block.id, {
+        lane: laneById.get(block.id) ?? 0,
+        laneCount,
+      });
+    }
+  }
+
+  return result;
+}

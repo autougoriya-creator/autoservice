@@ -83,6 +83,7 @@ export function homeForRole(role: Role): string {
   }
 }
 
+/** Все демо-пользователи в seed (в т.ч. доп. мойщики для ЗП). */
 export const DEMO_ACCOUNTS = [
   {
     email: "owner@demo.local",
@@ -113,5 +114,32 @@ export const DEMO_ACCOUNTS = [
     email: "client@demo.local",
     label: "Клиент",
     description: "Личный кабинет",
+  },
+] as const;
+
+/**
+ * Четыре кабинета для демо-входа (порядок: владелец → админ → сотрудник → клиент).
+ * Остальные staff-аккаунты seed остаются для графика/ЗП, но не на экране входа.
+ */
+export const DEMO_LOGIN_ACCOUNTS = [
+  {
+    email: "owner@demo.local",
+    label: "Владелец",
+    description: "Полный доступ, ЗП и экономика",
+  },
+  {
+    email: "admin@demo.local",
+    label: "Администратор",
+    description: "Клиенты, стол, график, посты",
+  },
+  {
+    email: "staff@demo.local",
+    label: "Сотрудник",
+    description: "Стол, свои смены и работы",
+  },
+  {
+    email: "client@demo.local",
+    label: "Клиент",
+    description: "Онлайн-запись и история",
   },
 ] as const;
