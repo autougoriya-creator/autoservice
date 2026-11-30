@@ -102,19 +102,7 @@ function PortalLanding({
                 В кабинет
               </ButtonLink>
             </>
-          ) : (
-            <p className="max-w-sm text-center text-sm text-[var(--ink-soft)]">
-              Сотрудникам и владельцу — «Войти» сверху. Клиентам мойки — ссылка
-              вида{" "}
-              <a
-                href="https://demo.washcore.ru"
-                className="font-semibold text-[var(--accent)] hover:text-[var(--accent-deep)]"
-              >
-                demo.washcore.ru
-              </a>
-              .
-            </p>
-          )}
+          ) : null}
         </div>
       </section>
     </div>
@@ -201,12 +189,7 @@ function TenantLanding({
                 idPrefix="client-"
                 audience="client"
                 orgSlug={orgSlug}
-                phonePlaceholder="+7 900 333-44-55"
-                emailHint={
-                  orgSlug === "demo"
-                    ? "Демо: +7 900 333-44-55 + DEMO_PASSWORD"
-                    : "Номер, который знает эта мойка, или зарегистрируйтесь."
-                }
+                phonePlaceholder="+7 ___ ___-__-__"
                 submitLabel="Войти"
                 className="space-y-4"
               />

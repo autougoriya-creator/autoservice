@@ -71,13 +71,8 @@ export default async function LoginPage({
             audience={staffOnly ? "staff" : "client"}
             idPrefix={staffOnly ? "staff-" : "client-"}
             orgSlug={org?.slug}
-            emailPlaceholder="owner@demo.local"
-            phonePlaceholder="+7 900 333-44-55"
-            emailHint={
-              staffOnly
-                ? "Сотрудники мойки: owner@ / admin@ / staff@demo.local. Админ системы: platform@washcore.local. Пароль — DEMO_PASSWORD."
-                : "Кабинет клиента. Демо: +7 900 333-44-55 + DEMO_PASSWORD"
-            }
+            emailPlaceholder="email"
+            phonePlaceholder="+7 ___ ___-__-__"
             submitLabel="Войти"
           />
         </div>
