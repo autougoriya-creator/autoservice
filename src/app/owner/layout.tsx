@@ -1,6 +1,13 @@
 import { logout } from "@/app/actions/auth";
 import { requireSession } from "@/lib/auth";
+import {
+  accessUntil,
+  formatRuDate,
+  subscriptionLabel,
+  subscriptionPhase,
+} from "@/lib/billing";
 import { roleLabel } from "@/lib/format";
+import { prisma } from "@/lib/prisma";
 import { OPS_ROLES } from "@/lib/tenant";
 import { PageFrame } from "@/components/ui";
 import { AppShellNav } from "@/components/shell-nav";
@@ -68,6 +75,11 @@ export default async function OwnerLayout({
 }) {
   const session = await requireSession(OPS_ROLES);
   const nav = navForRole(session.membership.role);
+  const org = await prisma.organization.findUnique({
+    where: { id: session.membership.organization.id },
+  });
+  const phase = org ? subscriptionPhase(org) : null;
+  const until = org ? accessUntil(org) : null;
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -79,6 +91,32 @@ export default async function OwnerLayout({
         links={nav.links}
         logoutAction={logout}
       />
+      {phase && phase !== "showcase" && phase !== "paid" ? (
+        <div
+          className={`mx-auto w-full max-w-7xl px-4 pt-4 sm:px-6 ${
+            phase === "expired" ? "text-red-800" : "text-[var(--ink)]"
+          }`}
+        >
+          <p
+            className={`rounded-md border px-4 py-3 text-sm ${
+              phase === "expired"
+                ? "border-red-200 bg-red-50"
+                : "border-[var(--line)] bg-[var(--teal-soft)]/40"
+            }`}
+          >
+            {phase === "trial"
+              ? `Пробный период до ${formatRuDate(until)}. После — оплата у администратора WashCore.`
+              : `Доступ приостановлен (${subscriptionLabel(phase)}). Свяжитесь с WashCore для оплаты.`}
+          </p>
+        </div>
+      ) : phase === "paid" && until ? (
+        <div className="mx-auto w-full max-w-7xl px-4 pt-4 sm:px-6">
+          <p className="text-xs text-[var(--ink-soft)]">
+            Подписка до {formatRuDate(until)}
+            {org?.billingPlan ? ` · пакет ${org.billingPlan}` : ""}
+          </p>
+        </div>
+      ) : null}
       <PageFrame>{children}</PageFrame>
     </div>
   );

@@ -54,6 +54,12 @@ model Organization {
   /// % бонуса администратору от суммы доп. услуг (допродажа после самозаписи)
   adminUpsellBonusPercent Int @default(0)
   workOrderSeq      Int              @default(0)
+  /// Конец пробного периода (после создания мойки). null = без trial (напр. витрина demo).
+  trialEndsAt       DateTime?
+  /// Оплачено до этой даты (включительно по дню).
+  paidUntil         DateTime?
+  /// Пакет: monthly | half_year | year (последняя зафиксированная оплата).
+  billingPlan       String?
 
   memberships     Membership[]
   posts           ServicePost[]

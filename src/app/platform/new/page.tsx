@@ -28,13 +28,15 @@ export default function PlatformNewWashPage() {
           Новая мойка
         </h1>
         <p className="mt-2 text-sm text-[var(--ink-soft)]">
-          Создаётся организация, кабинет владельца и один пост по умолчанию.
-          Клиенты зайдут на{" "}
-          <span className="font-semibold">slug.washcore.ru</span>.
+          После demo: компания + slug + пробный период. Потом в списке моек —
+          кнопка «Оплата» (месяц / полгода / год).
         </p>
       </div>
 
-      <form action={action} className="space-y-4 rounded-lg border border-[var(--line)] bg-white/80 p-5 sm:p-6">
+      <form
+        action={action}
+        className="space-y-4 rounded-lg border border-[var(--line)] bg-white/80 p-5 sm:p-6"
+      >
         <div>
           <label
             htmlFor="name"
@@ -65,9 +67,23 @@ export default function PlatformNewWashPage() {
             pattern="[a-z0-9]+(-[a-z0-9]+)*"
             className={fieldClass}
           />
-          <p className="mt-1.5 text-xs text-[var(--ink-soft)]">
-            Будет sever.washcore.ru — латиница, без demo/www.
-          </p>
+        </div>
+        <div>
+          <label
+            htmlFor="trialDays"
+            className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.12em] text-[var(--ink-soft)]"
+          >
+            Пробный период
+          </label>
+          <select
+            id="trialDays"
+            name="trialDays"
+            className={fieldClass}
+            defaultValue="14"
+          >
+            <option value="14">14 дней</option>
+            <option value="30">30 дней</option>
+          </select>
         </div>
         <div>
           <label
