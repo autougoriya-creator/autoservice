@@ -60,8 +60,8 @@ export default async function LoginPage({
             phonePlaceholder="+7 900 333-44-55"
             emailHint={
               staffOnly
-                ? "Демо: owner@ / admin@ / staff@demo.local + DEMO_PASSWORD"
-                : "Демо: +7 900 333-44-55 + DEMO_PASSWORD"
+                ? "Кабинет сотрудников. Демо: owner@ / admin@ / staff@demo.local + DEMO_PASSWORD"
+                : "Кабинет клиента. Демо: +7 900 333-44-55 + DEMO_PASSWORD"
             }
             submitLabel={staffOnly ? "Войти" : "Войти как клиент"}
           />

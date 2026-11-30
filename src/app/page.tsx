@@ -96,7 +96,7 @@ function PortalLanding({
                 idPrefix="client-"
                 audience="client"
                 phonePlaceholder="+7 900 333-44-55"
-                emailHint="Клиент входит по телефону. Демо: +7 900 333-44-55 + DEMO_PASSWORD. Сотрудники — «Войти» сверху."
+                emailHint="Кабинет клиента. Демо: +7 900 333-44-55 + DEMO_PASSWORD."
                 submitLabel="Войти как клиент"
                 className="space-y-4"
               />

@@ -35,9 +35,21 @@ export function LoginForm({
   const isClient = audience === "client";
   const loginId = `${idPrefix}${isClient ? "phone" : "email"}`;
   const passwordId = `${idPrefix}password`;
+  // Два кабинета = две autocomplete-секции (автоподстановка включена, профили разделены).
+  const section = isClient
+    ? "section-washcore-client"
+    : audience === "staff"
+      ? "section-washcore-staff"
+      : "section-washcore-login";
+  const formName = isClient ? "washcore-client-login" : "washcore-staff-login";
 
   return (
-    <form action={action} className={className} autoComplete="on">
+    <form
+      action={action}
+      name={formName}
+      className={className}
+      autoComplete="on"
+    >
       <input type="hidden" name="audience" value={audience} />
       <div>
         <label
@@ -52,7 +64,7 @@ export function LoginForm({
             name="phone"
             type="tel"
             inputMode="tel"
-            autoComplete="tel"
+            autoComplete={`${section} tel`}
             required
             defaultValue={defaultPhone}
             placeholder={phonePlaceholder}
@@ -63,7 +75,7 @@ export function LoginForm({
             id={loginId}
             name="email"
             type="email"
-            autoComplete="username"
+            autoComplete={`${section} username`}
             required
             defaultValue={defaultEmail}
             placeholder={emailPlaceholder}
@@ -86,7 +98,7 @@ export function LoginForm({
           id={passwordId}
           name="password"
           type="password"
-          autoComplete={isClient ? "current-password" : "current-password"}
+          autoComplete={`${section} current-password`}
           required
           minLength={8}
           className="w-full rounded-md border border-[var(--line)] bg-white px-3 py-2.5 text-sm text-[var(--ink)] outline-none ring-[var(--accent)] focus:ring-2"
