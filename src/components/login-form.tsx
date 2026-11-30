@@ -5,6 +5,7 @@ import {
   loginWithPassword,
   type LoginState,
 } from "@/app/actions/auth";
+import { ClientAuthLinks } from "@/components/client-phone-auth-forms";
 import { SubmitButton } from "@/components/ui";
 
 const initialState: LoginState = { error: null };
@@ -117,6 +118,7 @@ export function LoginForm({
       <SubmitButton className={pending ? "opacity-70" : ""}>
         {pending ? "Входим…" : submitLabel}
       </SubmitButton>
+      {isClient ? <ClientAuthLinks /> : null}
     </form>
   );
 }

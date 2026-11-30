@@ -91,6 +91,46 @@ model User {
   stockMovements StockMovement[]
 }
 
+enum PhoneVerifyPurpose {
+  REGISTER
+  RESET
+}
+
+/// Одноразовый вызов/SMS для регистрации или сброса пароля клиента.
+model PhoneVerifyChallenge {
+  id             String             @id @default(cuid())
+  organizationId String
+  phone          String
+  phoneKey       String
+  purpose        PhoneVerifyPurpose
+  codeHash       String
+  /// Номер, на который звонит клиент (callcheck), если есть
+  dialNumber     String?
+  /// ID проверки у провайдера (SMS.ru check_id)
+  providerCheckId String?
+  attempts       Int                @default(0)
+  expiresAt      DateTime
+  consumedAt     DateTime?
+  createdAt      DateTime           @default(now())
+
+  @@index([organizationId, phoneKey, purpose])
+  @@index([expiresAt])
+}
+
+/// Короткий грант после успешного подтверждения номера (10–15 мин).
+model PhoneVerifiedGrant {
+  id             String             @id @default(cuid())
+  organizationId String
+  phone          String
+  phoneKey       String
+  purpose        PhoneVerifyPurpose
+  expiresAt      DateTime
+  consumedAt     DateTime?
+  createdAt      DateTime           @default(now())
+
+  @@index([expiresAt])
+}
+
 model Membership {
   id             String   @id @default(cuid())
   role           Role
