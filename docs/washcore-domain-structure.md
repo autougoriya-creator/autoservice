@@ -1,29 +1,23 @@
 # Структура доменов Washcore
 
-Каноническая копия также в Project store: `docs/washcore-domain-structure.md`.
+Каноническая копия: Project store `docs/washcore-domain-structure.md`.
 
-## Решение: поддомен `demo` оставляем
+## Решение
 
-Пароль на демо не заменяет разделение хостов. URL показа: `https://demo.washcore.ru`.
+**`demo.washcore.ru` = рабочая точка тестового контура** (`slug=demo`), тот же UX что у боевых тенантов.  
+Отдельный «демо-only» режим UI не нужен — так тестируем реальный контур.
 
-## Карта хостов
-
-| Хост | Режим | Назначение |
-| --- | --- | --- |
-| `washcore.ru` / `www` | витрина (цель); сейчас временно demo | маркетинг |
-| `demo.washcore.ru` | **demo** | живое демо, email + пароль |
-| `{slug}.washcore.ru` | **tenant** | рабочая точка |
-| localhost / IP | **demo** | разработка |
-
-Код: `src/lib/site-mode.ts`.
+| Хост | Назначение |
+| --- | --- |
+| `washcore.ru` / `www` | витрина (цель) |
+| `demo.washcore.ru` | тестовый тенант |
+| `{slug}.washcore.ru` | рабочая точка клиента |
 
 ```mermaid
-flowchart TB
-  apex["washcore.ru / www"] --> mode{"resolveSiteContext"}
-  demo["demo.washcore.ru"] --> mode
-  tenant["{slug}.washcore.ru"] --> mode
-  mode -->|demo| demoUI["Лендинг демо + /login"]
-  mode -->|tenant| tenantUI["Клиент по центру · staff сверху"]
-  demoUI --> cabinets["/owner · /my-work · /client"]
-  tenantUI --> cabinets
+flowchart LR
+  demo["demo.washcore.ru"] --> tenant["tenant UX"]
+  slug["{slug}.washcore.ru"] --> tenant
+  tenant --> cabinets["owner / staff / client"]
 ```
+
+Код сейчас ещё делит `mode: demo | tenant` — цель: `demo.` → tenant `demo`.
