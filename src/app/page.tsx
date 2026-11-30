@@ -90,7 +90,7 @@ function PortalLanding({
           входят сверху. Клиенты — по ссылке своей мойки.
         </p>
 
-        <div className="animate-rise-delay-2 mt-10 flex flex-col items-center gap-4">
+        <div className="animate-rise-delay-2 mt-10 flex flex-col items-center gap-3">
           {sessionHome ? (
             <>
               {sessionLabel ? (
@@ -103,19 +103,18 @@ function PortalLanding({
               </ButtonLink>
             </>
           ) : (
-            <ButtonLink href="/login?staff=1" className="justify-center px-8">
-              Войти как сотрудник
-            </ButtonLink>
+            <p className="max-w-sm text-center text-sm text-[var(--ink-soft)]">
+              Сотрудникам и владельцу — «Войти» сверху. Клиентам мойки — ссылка
+              вида{" "}
+              <a
+                href="https://demo.washcore.ru"
+                className="font-semibold text-[var(--accent)] hover:text-[var(--accent-deep)]"
+              >
+                demo.washcore.ru
+              </a>
+              .
+            </p>
           )}
-          <p className="max-w-sm text-center text-sm text-[var(--ink-soft)]">
-            Клиентам демо-мойки:{" "}
-            <a
-              href="https://demo.washcore.ru"
-              className="font-semibold text-[var(--accent)] hover:text-[var(--accent-deep)]"
-            >
-              demo.washcore.ru
-            </a>
-          </p>
         </div>
       </section>
     </div>

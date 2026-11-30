@@ -11,6 +11,7 @@ datasource db {
 }
 
 enum Role {
+  PLATFORM_ADMIN
   OWNER
   ADMIN
   STAFF

@@ -40,7 +40,7 @@ export function resolveSiteContext(hostHeader: string | null | undefined): SiteC
 
   // demo.washcore.ru → slug demo; ivanova.washcore.ru → ivanova
   const slug = host.replace(/\.washcore\.ru$/, "").replace(/^www\./, "");
-  if (!slug || slug.includes(".")) {
+  if (!slug || slug.includes(".") || slug.startsWith("_")) {
     return { mode: "portal", host, tenantSlug: null };
   }
 

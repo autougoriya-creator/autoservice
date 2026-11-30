@@ -40,10 +40,35 @@ async function main() {
   await prisma.user.deleteMany();
   await prisma.organization.deleteMany();
 
+  const platformOrg = await prisma.organization.create({
+    data: {
+      name: "WashCore Platform",
+      slug: "_platform",
+      workOrderSeq: 0,
+    },
+  });
+
+  const platformAdmin = await prisma.user.create({
+    data: {
+      email: "platform@washcore.local",
+      name: "Админ системы",
+      phone: "+7 (900) 000-00-01",
+      passwordHash,
+    },
+  });
+
+  await prisma.membership.create({
+    data: {
+      organizationId: platformOrg.id,
+      userId: platformAdmin.id,
+      role: Role.PLATFORM_ADMIN,
+    },
+  });
+
   const org = await prisma.organization.create({
     data: {
       name: "Автомойка Север",
-      // Демо-мойка (организация). Вход только через washcore.ru, без поддомена demo.
+      // Демо-мойка org slug=demo → клиенты на demo.washcore.ru
       slug: "demo",
       workOrderSeq: 0,
       /// 15% бонуса админу от суммы доп. услуг после самозаписи
@@ -1022,12 +1047,21 @@ async function main() {
   });
 
   console.log("Seed OK");
-  console.log("Demo wash org:", org.name, `(slug=${org.slug}) — вход на washcore.ru/login`);
+  console.log(
+    "Platform:",
+    "platform@washcore.local → /platform (создать мойку)",
+  );
+  console.log(
+    "Demo wash:",
+    org.name,
+    `(slug=${org.slug}) — клиенты на demo.washcore.ru`,
+  );
   console.log("Logins (email + DEMO_PASSWORD):");
-  console.log("  owner@demo.local     → владелец");
-  console.log("  admin@demo.local      → администратор");
-  console.log("  staff@demo.local      → сотрудник");
-  console.log("  client@demo.local     → клиент");
+  console.log("  platform@washcore.local → админ системы");
+  console.log("  owner@demo.local        → владелец demo");
+  console.log("  admin@demo.local        → администратор demo");
+  console.log("  staff@demo.local        → сотрудник demo");
+  console.log("  client phone +7 900 333-44-55 → клиент demo");
   if (process.env.DEMO_PASSWORD?.trim()) {
     console.log("Пароль взят из DEMO_PASSWORD (в лог не печатаем).");
   } else {

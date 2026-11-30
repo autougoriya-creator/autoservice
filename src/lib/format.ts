@@ -54,6 +54,7 @@ export function bookingStatusTone(
 }
 
 export const roleLabel: Record<string, string> = {
+  PLATFORM_ADMIN: "Админ системы",
   OWNER: "Владелец",
   ADMIN: "Администратор",
   STAFF: "Сотрудник",

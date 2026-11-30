@@ -1,0 +1,1 @@
+-- Role.PLATFORM_ADMIN (SQLite stores enums as TEXT; no rewrite).

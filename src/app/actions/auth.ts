@@ -4,7 +4,12 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { unstable_rethrow } from "next/navigation";
 import type { Role } from "@prisma/client";
-import { AUTH_COOKIE, DEMO_LOGIN_ACCOUNTS, homeForRole } from "@/lib/auth";
+import {
+  AUTH_COOKIE,
+  DEMO_LOGIN_ACCOUNTS,
+  PLATFORM_ADMIN_EMAIL,
+  homeForRole,
+} from "@/lib/auth";
 import { resolveClientOrganization } from "@/lib/client-org";
 import { phoneKey } from "@/lib/phone";
 import { verifyPassword } from "@/lib/password";
@@ -16,7 +21,12 @@ const LOGIN_EMAILS: ReadonlySet<string> = new Set(
   DEMO_LOGIN_ACCOUNTS.map((a) => a.email),
 );
 
-const STAFF_ROLES: ReadonlySet<Role> = new Set(["OWNER", "ADMIN", "STAFF"]);
+const STAFF_ROLES: ReadonlySet<Role> = new Set([
+  "PLATFORM_ADMIN",
+  "OWNER",
+  "ADMIN",
+  "STAFF",
+]);
 
 export async function loginWithPassword(
   _prev: LoginState,
@@ -104,7 +114,7 @@ export async function loginWithPassword(
       return { error: "Неверный логин или пароль." };
     }
 
-    if (!LOGIN_EMAILS.has(user.email)) {
+    if (!LOGIN_EMAILS.has(user.email) && user.email !== PLATFORM_ADMIN_EMAIL) {
       return { error: "Неверный логин или пароль." };
     }
 

@@ -13,6 +13,7 @@
     "db:reset": "prisma migrate reset --force",
     "db:setup": "prisma migrate dev && tsx prisma/seed.ts",
     "demo:set-password": "tsx scripts/set-demo-passwords.ts",
+    "platform:ensure-admin": "tsx scripts/ensure-platform-admin.ts",
     "postinstall": "prisma generate"
   },
   "dependencies": {

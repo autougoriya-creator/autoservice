@@ -71,6 +71,8 @@ export async function requireSession(
 
 export function homeForRole(role: Role): string {
   switch (role) {
+    case "PLATFORM_ADMIN":
+      return "/platform";
     case "OWNER":
     case "ADMIN":
       return "/owner";
@@ -82,6 +84,11 @@ export function homeForRole(role: Role): string {
       return "/login";
   }
 }
+
+/** Служебная org платформы (не мойка). */
+export const PLATFORM_ORG_SLUG = "_platform";
+
+export const PLATFORM_ADMIN_EMAIL = "platform@washcore.local";
 
 /** Все демо-пользователи в seed (в т.ч. доп. мойщики для ЗП). */
 export const DEMO_ACCOUNTS = [

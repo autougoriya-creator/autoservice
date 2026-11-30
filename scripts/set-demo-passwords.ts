@@ -10,6 +10,7 @@ import { PrismaClient } from "@prisma/client";
 import { hashPassword } from "../src/lib/password";
 
 const EMAILS = [
+  "platform@washcore.local",
   "owner@demo.local",
   "admin@demo.local",
   "staff@demo.local",
@@ -39,6 +40,7 @@ async function main() {
     console.log(`Обновлено пользователей: ${result.count}`);
     console.log("Логины:");
     for (const email of [
+      "platform@washcore.local",
       "owner@demo.local",
       "admin@demo.local",
       "staff@demo.local",
