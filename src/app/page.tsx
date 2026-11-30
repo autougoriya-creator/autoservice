@@ -1,36 +1,30 @@
 import { getSession, homeForRole } from "@/lib/auth";
-import { getSiteContext } from "@/lib/site-mode";
 import { BrandMark, ButtonLink } from "@/components/ui";
 import { LoginForm } from "@/components/login-form";
 
 export default async function LandingPage() {
   const session = await getSession();
-  const site = await getSiteContext();
   const sessionHome = session ? homeForRole(session.membership.role) : null;
 
-  return <PortalLanding sessionHome={sessionHome} tenantSlug={site.tenantSlug} />;
+  return <PortalLanding sessionHome={sessionHome} />;
 }
 
 /**
  * Единая точка входа washcore.ru:
- * сверху — вход сотрудников; по центру — сразу форма клиента (без лишнего клика).
+ * бренд WashCore как hero; сверху — вход сотрудников; по центру — форма клиента.
  */
-function PortalLanding({
-  sessionHome,
-  tenantSlug,
-}: {
-  sessionHome: string | null;
-  tenantSlug: string | null;
-}) {
+function PortalLanding({ sessionHome }: { sessionHome: string | null }) {
   return (
-    <div className="grain relative flex min-h-screen flex-col overflow-x-hidden">
+    <div className="portal-shell grain relative flex min-h-dvh flex-col overflow-x-hidden">
+      <div aria-hidden className="portal-atmosphere pointer-events-none absolute inset-0" />
+      <div aria-hidden className="portal-bay-lines pointer-events-none absolute inset-0" />
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(196,92,38,0.12),transparent_55%),linear-gradient(180deg,var(--paper)_0%,var(--paper-deep)_100%)]"
+        className="animate-wash pointer-events-none absolute inset-y-[12%] left-[-8%] hidden w-[55%] bg-[linear-gradient(105deg,transparent_0%,rgba(13,148,136,0.14)_42%,rgba(20,33,43,0.55)_100%)] sm:block"
       />
 
       <header className="relative z-10 mx-auto flex w-full max-w-6xl items-center justify-between gap-3 px-4 py-5 pt-[max(1.25rem,env(safe-area-inset-top))] sm:px-6 sm:py-6">
-        <BrandMark className="min-w-0 truncate text-xl text-[var(--ink)] sm:text-2xl" />
+        <BrandMark className="min-w-0 truncate text-lg text-[var(--ink)] sm:text-xl" />
         <nav className="flex shrink-0 items-center gap-3">
           {sessionHome ? (
             <ButtonLink href={sessionHome} variant="dark">
@@ -44,19 +38,19 @@ function PortalLanding({
         </nav>
       </header>
 
-      <section className="relative z-10 mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-4 pb-[max(5rem,env(safe-area-inset-bottom))] pt-6 sm:px-6 sm:pb-20 sm:pt-8">
-        <p className="animate-rise text-center text-xs font-semibold uppercase tracking-[0.22em] text-[var(--accent)]">
-          {tenantSlug ? `Точка · ${tenantSlug}` : "Кабинет клиента"}
+      <section className="relative z-10 mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-4 pb-[max(4.5rem,env(safe-area-inset-bottom))] pt-4 sm:px-6 sm:pb-16">
+        <p className="animate-rise text-center text-[0.7rem] font-semibold uppercase tracking-[0.28em] text-[var(--accent)]">
+          Диспетчерская мойки
         </p>
-        <h1 className="animate-rise-delay brand-mark mt-4 text-center text-4xl leading-[1.05] text-[var(--ink)] sm:text-5xl">
-          Autoservice
+        <h1 className="animate-rise-delay brand-mark mt-3 text-center text-[clamp(2.75rem,12vw,4.75rem)] leading-[0.92] text-[var(--ink)]">
+          Wash<span className="text-[var(--accent)]">Core</span>
         </h1>
-        <p className="animate-rise-delay-2 mx-auto mt-4 max-w-md text-center text-base leading-relaxed text-[var(--ink-soft)]">
-          Войдите, чтобы записаться и смотреть историю. Мойка подтянется из
-          вашей учётной записи.
+        <p className="animate-rise-delay-2 mx-auto mt-5 max-w-sm text-center text-base leading-relaxed text-[var(--ink-soft)] sm:text-[1.05rem]">
+          Войдите, чтобы записаться и смотреть историю визитов. Мойка
+          подтянется из вашей учётной записи.
         </p>
 
-        <div className="animate-rise-delay-2 mt-8">
+        <div className="animate-rise-delay-2 mt-9">
           {sessionHome ? (
             <div className="flex justify-center">
               <ButtonLink href={sessionHome} className="justify-center">
@@ -64,10 +58,10 @@ function PortalLanding({
               </ButtonLink>
             </div>
           ) : (
-            <div className="rounded-xl border border-[var(--line)] bg-white/80 p-5 shadow-[0_8px_24px_rgba(20,33,43,0.05)] sm:p-6">
+            <div className="portal-login-panel rounded-lg border border-[var(--line)] bg-[rgba(255,255,255,0.72)] p-5 backdrop-blur-md sm:p-6">
               <LoginForm
                 idPrefix="client-"
-                emailPlaceholder="client@demo.local"
+                emailPlaceholder="email клиента"
                 submitLabel="Войти как клиент"
                 className="space-y-4"
               />

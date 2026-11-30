@@ -16,7 +16,7 @@ export default async function ClientCamerasPage() {
         <div className="relative aspect-[16/9] w-full">
           <div
             aria-hidden
-            className="absolute inset-0 bg-[radial-gradient(circle_at_30%_20%,rgba(196,92,38,0.25),transparent_45%),radial-gradient(circle_at_80%_70%,rgba(26,107,92,0.3),transparent_40%),linear-gradient(160deg,#101820,#1a2a33)]"
+            className="absolute inset-0 bg-[radial-gradient(circle_at_30%_20%,rgba(13,148,136,0.25),transparent_45%),radial-gradient(circle_at_80%_70%,rgba(26,107,92,0.3),transparent_40%),linear-gradient(160deg,#101820,#1a2a33)]"
           />
           <div className="absolute inset-0 flex flex-col items-center justify-center px-6 text-center">
             <span className="animate-pulse-soft rounded-md border border-white/20 bg-white/5 px-3 py-1 text-xs font-semibold uppercase tracking-[0.18em] text-[var(--accent)]">

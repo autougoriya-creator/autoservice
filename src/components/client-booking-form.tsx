@@ -403,7 +403,7 @@ export function ClientBookingForm({
                     className={[
                       "inline-flex min-h-11 items-center justify-center rounded-lg border px-2 text-sm font-semibold transition",
                       selected
-                        ? "border-[var(--accent)] bg-[var(--accent)] text-white shadow-[0_8px_18px_rgba(196,92,38,0.25)]"
+                        ? "border-[var(--accent)] bg-[var(--accent)] text-white shadow-[0_8px_18px_rgba(13,148,136,0.25)]"
                         : "border-[var(--line)] bg-white text-[var(--ink)] hover:border-[var(--accent)] hover:text-[var(--accent-deep)]",
                     ].join(" ")}
                     aria-pressed={selected}

@@ -458,7 +458,7 @@ export function InteractiveDesk({
                 ),
               })
             }
-            className="min-h-11 cursor-pointer rounded-md bg-[var(--accent)] px-5 py-2.5 text-sm font-semibold text-white shadow-[0_10px_24px_rgba(196,92,38,0.28)] hover:bg-[var(--accent-deep)]"
+            className="min-h-11 cursor-pointer rounded-md bg-[var(--accent)] px-5 py-2.5 text-sm font-semibold text-white shadow-[0_10px_24px_rgba(13,148,136,0.28)] hover:bg-[var(--accent-deep)]"
           >
             Новая запись
           </button>

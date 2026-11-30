@@ -13,9 +13,9 @@ const unbounded = Unbounded({
 });
 
 export const metadata: Metadata = {
-  title: "Autoservice — SaaS для автомоек и сервисов",
+  title: "WashCore — диспетчерская автомойки",
   description:
-    "Операции точки и личный кабинет клиента: запись, загрузка постов, история заказов.",
+    "Запись клиента, стол постов и операции смены. Единый вход: мойка из вашей учётной записи.",
 };
 
 export const viewport: Viewport = {

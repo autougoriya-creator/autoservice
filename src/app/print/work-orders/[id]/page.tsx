@@ -56,7 +56,7 @@ export default async function WorkOrderPrintPage({
       <article className="rounded-xl border border-[var(--line)] bg-white p-6 sm:p-8 print:border-0 print:p-0">
         <header className="border-b border-[var(--line)] pb-5">
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--accent)]">
-            Autoservice
+            WashCore
           </p>
           <h1 className="brand-mark mt-2 text-3xl">
             Заказ-наряд {workOrderNumberLabel(workOrder.number)}

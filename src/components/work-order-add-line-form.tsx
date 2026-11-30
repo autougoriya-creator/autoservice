@@ -87,7 +87,7 @@ export function WorkOrderAddLineButton({
       <button
         type="button"
         onClick={openDialog}
-        className="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-md bg-[var(--accent)] px-5 text-sm font-semibold text-white shadow-[0_10px_24px_rgba(196,92,38,0.28)] hover:bg-[var(--accent-deep)]"
+        className="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-md bg-[var(--accent)] px-5 text-sm font-semibold text-white shadow-[0_10px_24px_rgba(13,148,136,0.28)] hover:bg-[var(--accent-deep)]"
       >
         Добавить услугу
       </button>

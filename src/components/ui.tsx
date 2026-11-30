@@ -10,7 +10,7 @@ export function BrandMark({
 }) {
   return (
     <Link href={href} className={`brand-mark font-semibold tracking-tight ${className}`}>
-      Autoservice
+      Wash<span className="text-[var(--accent)]">Core</span>
     </Link>
   );
 }
@@ -30,7 +30,7 @@ export function ButtonLink({
     "inline-flex items-center justify-center gap-2 rounded-md px-5 py-2.5 text-sm font-semibold transition duration-200";
   const styles = {
     primary:
-      "bg-[var(--accent)] text-white shadow-[0_10px_24px_rgba(196,92,38,0.28)] hover:bg-[var(--accent-deep)]",
+      "bg-[var(--accent)] text-white shadow-[0_10px_24px_rgba(13,148,136,0.28)] hover:bg-[var(--accent-deep)]",
     ghost:
       "border border-[var(--line)] bg-white/70 text-[var(--ink)] hover:border-[var(--ink)]/30 hover:bg-white",
     dark: "bg-[var(--ink)] text-white hover:bg-[#1d2d3a]",
@@ -60,7 +60,7 @@ export function SubmitButton({
     "inline-flex w-full items-center justify-center gap-2 rounded-md px-5 py-3 text-sm font-semibold transition duration-200 cursor-pointer";
   const styles = {
     primary:
-      "bg-[var(--accent)] text-white shadow-[0_10px_24px_rgba(196,92,38,0.28)] hover:bg-[var(--accent-deep)]",
+      "bg-[var(--accent)] text-white shadow-[0_10px_24px_rgba(13,148,136,0.28)] hover:bg-[var(--accent-deep)]",
     ghost:
       "border border-[var(--line)] bg-white/70 text-[var(--ink)] hover:border-[var(--ink)]/30 hover:bg-white",
     dark: "bg-[var(--ink)] text-white hover:bg-[#1d2d3a]",
@@ -129,7 +129,7 @@ export function StatusPill({
     neutral: "bg-white text-[var(--ink-soft)] border-[var(--line)]",
     ok: "bg-[var(--teal-soft)] text-[var(--teal)] border-transparent",
     warn: "bg-[#f4e8c8] text-[#7a5a12] border-transparent",
-    accent: "bg-[#f7e4d8] text-[var(--accent-deep)] border-transparent",
+    accent: "bg-[var(--teal-soft)] text-[var(--accent-deep)] border-transparent",
   }[tone];
 
   return (

@@ -345,7 +345,7 @@ export function ScheduleFillForm({
             <button
               type="submit"
               disabled={pending || staff.length === 0}
-              className="min-h-11 cursor-pointer rounded-md bg-[var(--accent)] px-5 text-sm font-semibold text-white shadow-[0_10px_24px_rgba(196,92,38,0.28)] hover:bg-[var(--accent-deep)] disabled:opacity-60"
+              className="min-h-11 cursor-pointer rounded-md bg-[var(--accent)] px-5 text-sm font-semibold text-white shadow-[0_10px_24px_rgba(13,148,136,0.28)] hover:bg-[var(--accent-deep)] disabled:opacity-60"
             >
               {pending ? "Проверка…" : "Заполнить период"}
             </button>

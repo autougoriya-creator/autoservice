@@ -96,7 +96,7 @@ export const STAFF_TILE_PALETTE = [
     border: "border-transparent",
   },
   {
-    bg: "bg-[#c45c26]",
+    bg: "bg-[var(--accent)]",
     text: "text-white",
     border: "border-transparent",
   },

@@ -43,7 +43,7 @@ export default async function LoginPage({
 
       <main className="mx-auto flex w-full max-w-lg flex-1 flex-col justify-center px-4 pb-[max(4rem,env(safe-area-inset-bottom))] sm:px-6 sm:pb-16">
         <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--accent)]">
-          washcore.ru
+          WashCore
         </p>
         <h1 className="brand-mark mt-3 text-3xl text-[var(--ink)] sm:text-4xl">
           {title}
