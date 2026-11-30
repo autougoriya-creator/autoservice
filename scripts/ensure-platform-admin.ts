@@ -12,7 +12,11 @@ import { resolve } from "path";
 import { PrismaClient, Role } from "@prisma/client";
 import { hashPassword, verifyPassword } from "../src/lib/password";
 
-config({ path: resolve(process.cwd(), ".env") });
+// Пустой export DEMO_PASSWORD= из shell перекрывает .env — сбрасываем и грузим файл заново.
+if (!process.env.DEMO_PASSWORD?.trim()) {
+  delete process.env.DEMO_PASSWORD;
+}
+config({ path: resolve(process.cwd(), ".env"), override: true });
 
 const prisma = new PrismaClient();
 const EMAIL = "platform@washcore.local";
@@ -22,8 +26,10 @@ async function main() {
   const password = process.env.DEMO_PASSWORD?.trim();
   if (!password || password.length < 8) {
     throw new Error(
-      "DEMO_PASSWORD пуст или короче 8 символов.\n" +
-        "  DEMO_PASSWORD='ваш-пароль' npx tsx scripts/ensure-platform-admin.ts",
+      "В .env нет DEMO_PASSWORD (или короче 8 символов).\n" +
+        "Задай явно:\n" +
+        "  DEMO_PASSWORD='ваш-пароль-мин-8' npx tsx scripts/ensure-platform-admin.ts\n" +
+        "Или допиши DEMO_PASSWORD=... в /var/www/autoservice/.env",
     );
   }
 
