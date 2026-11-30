@@ -1,20 +1,19 @@
 import { getSession, homeForRole } from "@/lib/auth";
 import { getSiteContext } from "@/lib/site-mode";
 import { BrandMark, ButtonLink } from "@/components/ui";
+import { LoginForm } from "@/components/login-form";
 
 export default async function LandingPage() {
   const session = await getSession();
   const site = await getSiteContext();
   const sessionHome = session ? homeForRole(session.membership.role) : null;
 
-  // Опциональный ярлык {slug}.washcore.ru — тот же портальный каркас
   return <PortalLanding sessionHome={sessionHome} tenantSlug={site.tenantSlug} />;
 }
 
 /**
  * Единая точка входа washcore.ru:
- * сверху — вход сотрудников; по центру — вход клиента.
- * Демо = пользователи демо-мойки (slug=demo), без поддомена demo.
+ * сверху — вход сотрудников; по центру — сразу форма клиента (без лишнего клика).
  */
 function PortalLanding({
   sessionHome,
@@ -45,26 +44,34 @@ function PortalLanding({
         </nav>
       </header>
 
-      <section className="relative z-10 mx-auto flex w-full max-w-lg flex-1 flex-col justify-center px-4 pb-[max(5rem,env(safe-area-inset-bottom))] pt-6 sm:px-6 sm:pb-20 sm:pt-8">
+      <section className="relative z-10 mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-4 pb-[max(5rem,env(safe-area-inset-bottom))] pt-6 sm:px-6 sm:pb-20 sm:pt-8">
         <p className="animate-rise text-center text-xs font-semibold uppercase tracking-[0.22em] text-[var(--accent)]">
-          {tenantSlug ? `Точка · ${tenantSlug}` : "Онлайн-запись"}
+          {tenantSlug ? `Точка · ${tenantSlug}` : "Кабинет клиента"}
         </p>
         <h1 className="animate-rise-delay brand-mark mt-4 text-center text-4xl leading-[1.05] text-[var(--ink)] sm:text-5xl">
           Autoservice
         </h1>
         <p className="animate-rise-delay-2 mx-auto mt-4 max-w-md text-center text-base leading-relaxed text-[var(--ink-soft)]">
-          Войдите в кабинет клиента, чтобы записаться и смотреть историю
-          визитов. Мойка определяется автоматически по вашей учётной записи.
+          Войдите, чтобы записаться и смотреть историю. Мойка подтянется из
+          вашей учётной записи.
         </p>
-        <div className="animate-rise-delay-2 mt-8 flex flex-col items-stretch gap-3 sm:mx-auto sm:w-full sm:max-w-xs">
+
+        <div className="animate-rise-delay-2 mt-8">
           {sessionHome ? (
-            <ButtonLink href={sessionHome} className="justify-center">
-              В кабинет
-            </ButtonLink>
+            <div className="flex justify-center">
+              <ButtonLink href={sessionHome} className="justify-center">
+                В кабинет
+              </ButtonLink>
+            </div>
           ) : (
-            <ButtonLink href="/login?as=client" className="justify-center">
-              Войти как клиент
-            </ButtonLink>
+            <div className="rounded-xl border border-[var(--line)] bg-white/80 p-5 shadow-[0_8px_24px_rgba(20,33,43,0.05)] sm:p-6">
+              <LoginForm
+                idPrefix="client-"
+                emailPlaceholder="client@demo.local"
+                submitLabel="Войти как клиент"
+                className="space-y-4"
+              />
+            </div>
           )}
         </div>
       </section>

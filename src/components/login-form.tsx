@@ -12,29 +12,39 @@ const initialState: LoginState = { error: null };
 export function LoginForm({
   defaultEmail = "",
   emailHint,
+  emailPlaceholder = "you@example.com",
+  submitLabel = "Войти",
+  idPrefix = "",
+  className = "mt-8 space-y-4",
 }: {
   defaultEmail?: string;
   emailHint?: string;
+  emailPlaceholder?: string;
+  submitLabel?: string;
+  idPrefix?: string;
+  className?: string;
 }) {
   const [state, action, pending] = useActionState(loginWithPassword, initialState);
+  const emailId = `${idPrefix}email`;
+  const passwordId = `${idPrefix}password`;
 
   return (
-    <form action={action} className="mt-8 space-y-4">
+    <form action={action} className={className}>
       <div>
         <label
-          htmlFor="email"
+          htmlFor={emailId}
           className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.12em] text-[var(--ink-soft)]"
         >
           Логин (email)
         </label>
         <input
-          id="email"
+          id={emailId}
           name="email"
           type="email"
           autoComplete="username"
           required
           defaultValue={defaultEmail}
-          placeholder="owner@demo.local"
+          placeholder={emailPlaceholder}
           className="w-full rounded-md border border-[var(--line)] bg-white px-3 py-2.5 text-sm text-[var(--ink)] outline-none ring-[var(--accent)] focus:ring-2"
         />
         {emailHint ? (
@@ -44,13 +54,13 @@ export function LoginForm({
 
       <div>
         <label
-          htmlFor="password"
+          htmlFor={passwordId}
           className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.12em] text-[var(--ink-soft)]"
         >
           Пароль
         </label>
         <input
-          id="password"
+          id={passwordId}
           name="password"
           type="password"
           autoComplete="current-password"
@@ -70,7 +80,7 @@ export function LoginForm({
       ) : null}
 
       <SubmitButton className={pending ? "opacity-70" : ""}>
-        {pending ? "Входим…" : "Войти"}
+        {pending ? "Входим…" : submitLabel}
       </SubmitButton>
     </form>
   );
