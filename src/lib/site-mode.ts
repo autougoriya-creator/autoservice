@@ -1,15 +1,16 @@
 import { headers } from "next/headers";
 
 /**
- * marketing — корень washcore.ru (витрина).
- * tenant — рабочая точка: demo.washcore.ru и {slug}.washcore.ru.
+ * portal — единая точка входа washcore.ru (и localhost).
+ * tenant — опциональный ярлык {slug}.washcore.ru (не для логина).
+ *
+ * Демо-мойка = Organization slug "demo" + демо-пользователи, без поддомена demo.
  */
-export type SiteMode = "marketing" | "tenant";
+export type SiteMode = "portal" | "tenant";
 
 export type SiteContext = {
   mode: SiteMode;
   host: string;
-  /** Поддомен кабинета: demo, sever, …; null на витрине */
   tenantSlug: string | null;
 };
 
@@ -17,40 +18,38 @@ function normalizeHost(raw: string) {
   return raw.trim().toLowerCase().split(":")[0] ?? "";
 }
 
-/** Разбор Host без запроса — удобно в тестах и middleware. */
 export function resolveSiteContext(hostHeader: string | null | undefined): SiteContext {
   const host = normalizeHost(hostHeader ?? "");
   if (!host) {
-    return { mode: "tenant", host: "localhost", tenantSlug: "demo" };
+    return { mode: "portal", host: "localhost", tenantSlug: null };
   }
 
-  // Локалка и прямой IP VPS — тестовый тенант demo
   if (
     host === "localhost" ||
     host === "127.0.0.1" ||
     /^\d{1,3}(\.\d{1,3}){3}$/.test(host)
   ) {
-    return { mode: "tenant", host, tenantSlug: "demo" };
+    return { mode: "portal", host, tenantSlug: null };
   }
 
   const washcore = host.endsWith(".washcore.ru") || host === "washcore.ru";
   if (!washcore) {
-    return { mode: "marketing", host, tenantSlug: null };
+    return { mode: "portal", host, tenantSlug: null };
   }
 
-  // Корень — витрина продукта (не кабинет)
-  if (host === "washcore.ru" || host === "www.washcore.ru") {
-    return { mode: "marketing", host, tenantSlug: null };
-  }
-
-  // demo.washcore.ru — обычная рабочая точка тестового контура
-  if (host === "demo.washcore.ru" || host === "www.demo.washcore.ru") {
-    return { mode: "tenant", host, tenantSlug: "demo" };
+  // Единый портал (включая устаревший demo. — редирект в middleware)
+  if (
+    host === "washcore.ru" ||
+    host === "www.washcore.ru" ||
+    host === "demo.washcore.ru" ||
+    host === "www.demo.washcore.ru"
+  ) {
+    return { mode: "portal", host, tenantSlug: null };
   }
 
   const slug = host.replace(/\.washcore\.ru$/, "");
   if (!slug || slug.includes(".")) {
-    return { mode: "marketing", host, tenantSlug: null };
+    return { mode: "portal", host, tenantSlug: null };
   }
 
   return { mode: "tenant", host, tenantSlug: slug };

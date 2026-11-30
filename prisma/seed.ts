@@ -43,7 +43,7 @@ async function main() {
   const org = await prisma.organization.create({
     data: {
       name: "Автомойка Север",
-      // Тестовый контур на demo.washcore.ru (обычный tenant, не особый UI)
+      // Демо-мойка (организация). Вход только через washcore.ru, без поддомена demo.
       slug: "demo",
       workOrderSeq: 0,
       /// 15% бонуса админу от суммы доп. услуг после самозаписи
@@ -1022,7 +1022,7 @@ async function main() {
   });
 
   console.log("Seed OK");
-  console.log("Test tenant:", org.name, `(${org.slug}) → demo.washcore.ru`);
+  console.log("Demo wash org:", org.name, `(slug=${org.slug}) — вход на washcore.ru/login`);
   console.log("Logins (email + DEMO_PASSWORD):");
   console.log("  owner@demo.local     → владелец");
   console.log("  admin@demo.local      → администратор");

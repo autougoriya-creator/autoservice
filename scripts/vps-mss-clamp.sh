@@ -60,4 +60,4 @@ systemctl enable --now mss-clamp.service
 echo ""
 echo "MSS clamp active (mss=${MSS}). Check:"
 echo "  iptables -t mangle -L POSTROUTING -n -v"
-echo "Потом с телефона: https://demo.washcore.ru"
+echo "Потом с телефона: https://washcore.ru"
