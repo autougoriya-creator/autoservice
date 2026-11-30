@@ -11,3 +11,10 @@ export function normalizePhone(raw: string): string {
 export function phoneDigits(phone: string): string {
   return normalizePhone(phone).replace(/\D/g, "");
 }
+
+/** Ключ сравнения РФ-номеров: последние 10 цифр (без кода страны). */
+export function phoneKey(raw: string): string {
+  const digits = phoneDigits(raw);
+  if (digits.length >= 10) return digits.slice(-10);
+  return digits;
+}

@@ -24,7 +24,7 @@ export default async function LoginPage({
       : "Вход";
   const subtitle = staffOnly
     ? "Владелец, администратор или сотрудник. После входа откроется кабинет вашей мойки."
-    : "Личный кабинет: запись онлайн и история. Мойка подтянется из вашей учётной записи.";
+    : "Телефон и пароль. Запись онлайн и история визитов; мойка — из вашей учётной записи.";
 
   return (
     <div className="grain relative flex min-h-screen flex-col overflow-x-hidden">
@@ -56,13 +56,12 @@ export default async function LoginPage({
           <LoginForm
             audience={staffOnly ? "staff" : "client"}
             idPrefix={staffOnly ? "staff-" : "client-"}
-            emailPlaceholder={
-              staffOnly ? "owner@demo.local" : "client@demo.local"
-            }
+            emailPlaceholder="owner@demo.local"
+            phonePlaceholder="+7 900 333-44-55"
             emailHint={
               staffOnly
                 ? "Демо: owner@ / admin@ / staff@demo.local + DEMO_PASSWORD"
-                : "Демо-клиент: client@demo.local + DEMO_PASSWORD"
+                : "Демо: +7 900 333-44-55 + DEMO_PASSWORD"
             }
             submitLabel={staffOnly ? "Войти" : "Войти как клиент"}
           />

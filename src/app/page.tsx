@@ -69,8 +69,8 @@ function PortalLanding({
           Wash<span className="text-[var(--accent)]">Core</span>
         </h1>
         <p className="animate-rise-delay-2 mx-auto mt-5 max-w-sm text-center text-base leading-relaxed text-[var(--ink-soft)] sm:text-[1.05rem]">
-          Войдите, чтобы записаться и смотреть историю визитов. Мойка
-          подтянется из вашей учётной записи.
+          Войдите по номеру телефона, чтобы записаться и смотреть историю.
+          Мойка подтянется из вашей учётной записи.
         </p>
 
         <div className="animate-rise-delay-2 mt-9">
@@ -95,8 +95,8 @@ function PortalLanding({
               <LoginForm
                 idPrefix="client-"
                 audience="client"
-                emailPlaceholder="client@demo.local"
-                emailHint="Демо-клиент: client@demo.local + DEMO_PASSWORD. Владелец сюда не подходит — кнопка «Войти» сверху."
+                phonePlaceholder="+7 900 333-44-55"
+                emailHint="Клиент входит по телефону. Демо: +7 900 333-44-55 + DEMO_PASSWORD. Сотрудники — «Войти» сверху."
                 submitLabel="Войти как клиент"
                 className="space-y-4"
               />

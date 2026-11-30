@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { unstable_rethrow } from "next/navigation";
 import type { Role } from "@prisma/client";
 import { AUTH_COOKIE, DEMO_LOGIN_ACCOUNTS, homeForRole } from "@/lib/auth";
+import { phoneKey } from "@/lib/phone";
 import { verifyPassword } from "@/lib/password";
 import { prisma } from "@/lib/prisma";
 
@@ -21,13 +22,61 @@ export async function loginWithPassword(
   formData: FormData,
 ): Promise<LoginState> {
   try {
-    const email = String(formData.get("email") ?? "")
-      .trim()
-      .toLowerCase();
     const password = String(formData.get("password") ?? "");
     const audience = String(formData.get("audience") ?? "any").trim();
 
-    if (!email || !password) {
+    if (!password) {
+      return { error: "Введите пароль." };
+    }
+
+    // Клиент: телефон + пароль (зафиксировано: клиент = номер).
+    if (audience === "client") {
+      const phoneRaw = String(formData.get("phone") ?? "");
+      const key = phoneKey(phoneRaw);
+      if (key.length < 10) {
+        return { error: "Введите номер телефона полностью." };
+      }
+
+      const clients = await prisma.user.findMany({
+        where: {
+          phone: { not: null },
+          memberships: { some: { role: "CLIENT" } },
+        },
+        include: {
+          memberships: { where: { role: "CLIENT" }, take: 1 },
+        },
+      });
+
+      const user = clients.find(
+        (u) => u.phone && phoneKey(u.phone) === key,
+      );
+
+      if (!user || user.memberships.length === 0) {
+        return { error: "Неверный телефон или пароль." };
+      }
+
+      if (!verifyPassword(password, user.passwordHash)) {
+        return { error: "Неверный телефон или пароль." };
+      }
+
+      const jar = await cookies();
+      jar.set(AUTH_COOKIE, user.id, {
+        httpOnly: true,
+        sameSite: "lax",
+        path: "/",
+        secure: process.env.NODE_ENV === "production",
+        maxAge: 60 * 60 * 24 * 14,
+      });
+
+      redirect(homeForRole("CLIENT"));
+    }
+
+    // Сотрудники: email + пароль.
+    const email = String(formData.get("email") ?? "")
+      .trim()
+      .toLowerCase();
+
+    if (!email) {
       return { error: "Введите логин и пароль." };
     }
 
@@ -42,7 +91,6 @@ export async function loginWithPassword(
       return { error: "Неверный логин или пароль." };
     }
 
-    // Только четыре демо-кабинета (не washer/mechanic).
     if (!LOGIN_EMAILS.has(user.email)) {
       return { error: "Неверный логин или пароль." };
     }
@@ -53,17 +101,16 @@ export async function loginWithPassword(
 
     const role = user.memberships[0].role;
 
-    if (audience === "client" && role !== "CLIENT") {
-      return {
-        error:
-          "Это вход для клиента. Используйте client@demo.local или кнопку «Войти» для сотрудников.",
-      };
-    }
-
     if (audience === "staff" && !STAFF_ROLES.has(role)) {
       return {
         error:
-          "Это вход для сотрудников. Клиенту — форма на главной или /login?as=client.",
+          "Это вход для сотрудников. Клиенту — форма на главной (телефон + пароль).",
+      };
+    }
+
+    if (audience === "any" && role === "CLIENT") {
+      return {
+        error: "Клиенту нужен вход по телефону на главной washcore.ru.",
       };
     }
 

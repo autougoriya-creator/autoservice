@@ -11,55 +11,65 @@ const initialState: LoginState = { error: null };
 
 export function LoginForm({
   defaultEmail = "",
+  defaultPhone = "",
   emailHint,
   emailPlaceholder = "you@example.com",
+  phonePlaceholder = "+7 900 000-00-00",
   submitLabel = "Войти",
   idPrefix = "",
   audience = "any",
   className = "mt-8 space-y-4",
 }: {
   defaultEmail?: string;
+  defaultPhone?: string;
   emailHint?: string;
   emailPlaceholder?: string;
+  phonePlaceholder?: string;
   submitLabel?: string;
   idPrefix?: string;
-  /** client — только CLIENT; staff — OWNER/ADMIN/STAFF; any — все демо */
+  /** client — телефон+пароль; staff — email+пароль; any — email (сотрудники) */
   audience?: "client" | "staff" | "any";
   className?: string;
 }) {
   const [state, action, pending] = useActionState(loginWithPassword, initialState);
-  const emailId = `${idPrefix}email`;
+  const isClient = audience === "client";
+  const loginId = `${idPrefix}${isClient ? "phone" : "email"}`;
   const passwordId = `${idPrefix}password`;
-  // Разные autocomplete, чтобы менеджер паролей не подставлял владельца в форму клиента.
-  const emailAutoComplete =
-    audience === "client"
-      ? "email"
-      : audience === "staff"
-        ? "username"
-        : "username";
-  const passwordAutoComplete =
-    audience === "client" ? "new-password" : "current-password";
 
   return (
     <form action={action} className={className} autoComplete="on">
       <input type="hidden" name="audience" value={audience} />
       <div>
         <label
-          htmlFor={emailId}
+          htmlFor={loginId}
           className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.12em] text-[var(--ink-soft)]"
         >
-          Логин (email)
+          {isClient ? "Телефон" : "Логин (email)"}
         </label>
-        <input
-          id={emailId}
-          name="email"
-          type="email"
-          autoComplete={emailAutoComplete}
-          required
-          defaultValue={defaultEmail}
-          placeholder={emailPlaceholder}
-          className="w-full rounded-md border border-[var(--line)] bg-white px-3 py-2.5 text-sm text-[var(--ink)] outline-none ring-[var(--accent)] focus:ring-2"
-        />
+        {isClient ? (
+          <input
+            id={loginId}
+            name="phone"
+            type="tel"
+            inputMode="tel"
+            autoComplete="tel"
+            required
+            defaultValue={defaultPhone}
+            placeholder={phonePlaceholder}
+            className="w-full rounded-md border border-[var(--line)] bg-white px-3 py-2.5 text-sm text-[var(--ink)] outline-none ring-[var(--accent)] focus:ring-2"
+          />
+        ) : (
+          <input
+            id={loginId}
+            name="email"
+            type="email"
+            autoComplete="username"
+            required
+            defaultValue={defaultEmail}
+            placeholder={emailPlaceholder}
+            className="w-full rounded-md border border-[var(--line)] bg-white px-3 py-2.5 text-sm text-[var(--ink)] outline-none ring-[var(--accent)] focus:ring-2"
+          />
+        )}
         {emailHint ? (
           <p className="mt-1.5 text-xs text-[var(--ink-soft)]">{emailHint}</p>
         ) : null}
@@ -76,7 +86,7 @@ export function LoginForm({
           id={passwordId}
           name="password"
           type="password"
-          autoComplete={passwordAutoComplete}
+          autoComplete={isClient ? "current-password" : "current-password"}
           required
           minLength={8}
           className="w-full rounded-md border border-[var(--line)] bg-white px-3 py-2.5 text-sm text-[var(--ink)] outline-none ring-[var(--accent)] focus:ring-2"
