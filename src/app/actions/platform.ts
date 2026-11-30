@@ -99,15 +99,7 @@ export async function createWashOrganization(
         },
       });
 
-      await tx.servicePost.create({
-        data: {
-          organizationId: org.id,
-          name: "Пост 1",
-          sortOrder: 1,
-          workStartHour: 8,
-          workEndHour: 20,
-        },
-      });
+      // Пустой контур: без постов/прайса/клиентов — владелец заводит сам.
     });
 
     redirect(`/platform?created=${encodeURIComponent(slug)}`);
