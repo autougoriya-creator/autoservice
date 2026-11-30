@@ -107,22 +107,22 @@ export default async function PostsBoardPage() {
       ) : null}
 
       {ownerView ? (
-        <FormCard className="mb-8 max-w-xl">
+        <FormCard className="mb-8 w-full">
           <h2 className="brand-mark mb-2 text-lg">Новый пост</h2>
           <p className="mb-4 text-xs text-[var(--ink-soft)]">
             После создания назначьте смены в «График» — иначе запись на пост
             будет недоступна.
           </p>
           <form action={createServicePost} className="space-y-4">
-            <Field label="Название" htmlFor="new-post-name">
-              <TextInput
-                id="new-post-name"
-                name="name"
-                required
-                placeholder="Напр. Пост 4"
-              />
-            </Field>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid gap-4 md:grid-cols-[minmax(0,1.4fr)_minmax(0,0.6fr)_minmax(0,0.6fr)_auto] md:items-end">
+              <Field label="Название" htmlFor="new-post-name">
+                <TextInput
+                  id="new-post-name"
+                  name="name"
+                  required
+                  placeholder="Напр. Пост 4"
+                />
+              </Field>
               <Field label="Смена с" htmlFor="new-start">
                 <TextSelect
                   id="new-start"
@@ -145,15 +145,17 @@ export default async function PostsBoardPage() {
                   ))}
                 </TextSelect>
               </Field>
+              <div className="flex md:pb-0.5 md:justify-end">
+                <SubmitButton className="w-full md:w-auto">
+                  Добавить пост
+                </SubmitButton>
+              </div>
             </div>
-            <FormActions>
-              <SubmitButton className="sm:w-auto">Добавить пост</SubmitButton>
-            </FormActions>
           </form>
         </FormCard>
       ) : null}
 
-      <div className="grid gap-4 lg:grid-cols-3">
+      <div className="grid gap-4 [grid-template-columns:repeat(auto-fill,minmax(min(100%,24rem),1fr))]">
         {posts.map((post) => {
           const busy = post.bookings.some(
             (b) => b.status === "CONFIRMED" || b.status === "NEW_FROM_CLIENT",
