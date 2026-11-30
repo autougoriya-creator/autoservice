@@ -15,6 +15,7 @@ export function LoginForm({
   emailPlaceholder = "you@example.com",
   submitLabel = "Войти",
   idPrefix = "",
+  audience = "any",
   className = "mt-8 space-y-4",
 }: {
   defaultEmail?: string;
@@ -22,14 +23,26 @@ export function LoginForm({
   emailPlaceholder?: string;
   submitLabel?: string;
   idPrefix?: string;
+  /** client — только CLIENT; staff — OWNER/ADMIN/STAFF; any — все демо */
+  audience?: "client" | "staff" | "any";
   className?: string;
 }) {
   const [state, action, pending] = useActionState(loginWithPassword, initialState);
   const emailId = `${idPrefix}email`;
   const passwordId = `${idPrefix}password`;
+  // Разные autocomplete, чтобы менеджер паролей не подставлял владельца в форму клиента.
+  const emailAutoComplete =
+    audience === "client"
+      ? "email"
+      : audience === "staff"
+        ? "username"
+        : "username";
+  const passwordAutoComplete =
+    audience === "client" ? "new-password" : "current-password";
 
   return (
-    <form action={action} className={className}>
+    <form action={action} className={className} autoComplete="on">
+      <input type="hidden" name="audience" value={audience} />
       <div>
         <label
           htmlFor={emailId}
@@ -41,7 +54,7 @@ export function LoginForm({
           id={emailId}
           name="email"
           type="email"
-          autoComplete="username"
+          autoComplete={emailAutoComplete}
           required
           defaultValue={defaultEmail}
           placeholder={emailPlaceholder}
@@ -63,7 +76,7 @@ export function LoginForm({
           id={passwordId}
           name="password"
           type="password"
-          autoComplete="current-password"
+          autoComplete={passwordAutoComplete}
           required
           minLength={8}
           className="w-full rounded-md border border-[var(--line)] bg-white px-3 py-2.5 text-sm text-[var(--ink)] outline-none ring-[var(--accent)] focus:ring-2"

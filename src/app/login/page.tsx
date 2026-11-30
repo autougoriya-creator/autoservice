@@ -53,7 +53,19 @@ export default async function LoginPage({
         </p>
 
         <div className="mt-6 rounded-xl border border-[var(--line)] bg-white/80 p-5 shadow-[0_8px_24px_rgba(20,33,43,0.05)] sm:p-6">
-          <LoginForm />
+          <LoginForm
+            audience={staffOnly ? "staff" : "client"}
+            idPrefix={staffOnly ? "staff-" : "client-"}
+            emailPlaceholder={
+              staffOnly ? "owner@demo.local" : "client@demo.local"
+            }
+            emailHint={
+              staffOnly
+                ? "Демо: owner@ / admin@ / staff@demo.local + DEMO_PASSWORD"
+                : "Демо-клиент: client@demo.local + DEMO_PASSWORD"
+            }
+            submitLabel={staffOnly ? "Войти" : "Войти как клиент"}
+          />
         </div>
       </main>
     </div>

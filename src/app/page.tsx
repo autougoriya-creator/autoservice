@@ -1,19 +1,35 @@
 import { getSession, homeForRole } from "@/lib/auth";
-import { BrandMark, ButtonLink } from "@/components/ui";
+import { logout } from "@/app/actions/auth";
+import { BrandMark, ButtonLink, SubmitButton } from "@/components/ui";
 import { LoginForm } from "@/components/login-form";
 
 export default async function LandingPage() {
   const session = await getSession();
   const sessionHome = session ? homeForRole(session.membership.role) : null;
 
-  return <PortalLanding sessionHome={sessionHome} />;
+  return (
+    <PortalLanding
+      sessionHome={sessionHome}
+      sessionLabel={
+        session
+          ? `${session.name} · ${session.membership.role === "CLIENT" ? "клиент" : "сотрудник"}`
+          : null
+      }
+    />
+  );
 }
 
 /**
  * Единая точка входа washcore.ru:
  * бренд WashCore как hero; сверху — вход сотрудников; по центру — форма клиента.
  */
-function PortalLanding({ sessionHome }: { sessionHome: string | null }) {
+function PortalLanding({
+  sessionHome,
+  sessionLabel,
+}: {
+  sessionHome: string | null;
+  sessionLabel: string | null;
+}) {
   return (
     <div className="portal-shell grain relative flex min-h-dvh flex-col overflow-x-hidden">
       <div aria-hidden className="portal-atmosphere pointer-events-none absolute inset-0" />
@@ -27,9 +43,16 @@ function PortalLanding({ sessionHome }: { sessionHome: string | null }) {
         <BrandMark className="min-w-0 truncate text-lg text-[var(--ink)] sm:text-xl" />
         <nav className="flex shrink-0 items-center gap-3">
           {sessionHome ? (
-            <ButtonLink href={sessionHome} variant="dark">
-              В кабинет
-            </ButtonLink>
+            <>
+              <ButtonLink href={sessionHome} variant="dark">
+                В кабинет
+              </ButtonLink>
+              <form action={logout}>
+                <SubmitButton variant="ghost" className="!w-auto px-4 py-2.5">
+                  Выйти
+                </SubmitButton>
+              </form>
+            </>
           ) : (
             <ButtonLink href="/login?staff=1" variant="ghost">
               Войти
@@ -52,16 +75,28 @@ function PortalLanding({ sessionHome }: { sessionHome: string | null }) {
 
         <div className="animate-rise-delay-2 mt-9">
           {sessionHome ? (
-            <div className="flex justify-center">
+            <div className="flex flex-col items-center gap-3 text-center">
+              {sessionLabel ? (
+                <p className="text-sm text-[var(--ink-soft)]">
+                  Сейчас: {sessionLabel}
+                </p>
+              ) : null}
               <ButtonLink href={sessionHome} className="justify-center">
                 В кабинет
               </ButtonLink>
+              <form action={logout} className="w-full max-w-xs">
+                <SubmitButton variant="ghost">
+                  Выйти и войти как клиент
+                </SubmitButton>
+              </form>
             </div>
           ) : (
             <div className="portal-login-panel rounded-lg border border-[var(--line)] bg-[rgba(255,255,255,0.72)] p-5 backdrop-blur-md sm:p-6">
               <LoginForm
                 idPrefix="client-"
-                emailPlaceholder="email клиента"
+                audience="client"
+                emailPlaceholder="client@demo.local"
+                emailHint="Демо-клиент: client@demo.local + DEMO_PASSWORD. Владелец сюда не подходит — кнопка «Войти» сверху."
                 submitLabel="Войти как клиент"
                 className="space-y-4"
               />

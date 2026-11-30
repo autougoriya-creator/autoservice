@@ -3,6 +3,7 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { unstable_rethrow } from "next/navigation";
+import type { Role } from "@prisma/client";
 import { AUTH_COOKIE, DEMO_LOGIN_ACCOUNTS, homeForRole } from "@/lib/auth";
 import { verifyPassword } from "@/lib/password";
 import { prisma } from "@/lib/prisma";
@@ -13,6 +14,8 @@ const LOGIN_EMAILS: ReadonlySet<string> = new Set(
   DEMO_LOGIN_ACCOUNTS.map((a) => a.email),
 );
 
+const STAFF_ROLES: ReadonlySet<Role> = new Set(["OWNER", "ADMIN", "STAFF"]);
+
 export async function loginWithPassword(
   _prev: LoginState,
   formData: FormData,
@@ -22,6 +25,7 @@ export async function loginWithPassword(
       .trim()
       .toLowerCase();
     const password = String(formData.get("password") ?? "");
+    const audience = String(formData.get("audience") ?? "any").trim();
 
     if (!email || !password) {
       return { error: "Введите логин и пароль." };
@@ -47,6 +51,22 @@ export async function loginWithPassword(
       return { error: "Неверный логин или пароль." };
     }
 
+    const role = user.memberships[0].role;
+
+    if (audience === "client" && role !== "CLIENT") {
+      return {
+        error:
+          "Это вход для клиента. Используйте client@demo.local или кнопку «Войти» для сотрудников.",
+      };
+    }
+
+    if (audience === "staff" && !STAFF_ROLES.has(role)) {
+      return {
+        error:
+          "Это вход для сотрудников. Клиенту — форма на главной или /login?as=client.",
+      };
+    }
+
     const jar = await cookies();
     jar.set(AUTH_COOKIE, user.id, {
       httpOnly: true,
@@ -56,7 +76,7 @@ export async function loginWithPassword(
       maxAge: 60 * 60 * 24 * 14,
     });
 
-    redirect(homeForRole(user.memberships[0].role));
+    redirect(homeForRole(role));
   } catch (error) {
     unstable_rethrow(error);
     console.error("loginWithPassword", error);
