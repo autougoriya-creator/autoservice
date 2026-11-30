@@ -65,9 +65,9 @@ export default async function LoginPage({
       : "Только демо: выберите одну из четырёх ролей. Пароль не нужен, cookie сохранится на 14 дней.";
 
   return (
-    <div className="grain relative flex min-h-screen flex-col">
-      <header className="mx-auto flex w-full max-w-6xl items-center justify-between px-4 py-6 sm:px-6">
-        <BrandMark className="text-xl text-[var(--ink)]" />
+    <div className="grain relative flex min-h-screen flex-col overflow-x-hidden">
+      <header className="mx-auto flex w-full max-w-6xl items-center justify-between gap-3 px-4 py-5 pt-[max(1.25rem,env(safe-area-inset-top))] sm:px-6 sm:py-6">
+        <BrandMark className="min-w-0 truncate text-xl text-[var(--ink)]" />
         {site.mode === "tenant" ? (
           staffOnly ? (
             <ButtonLink href="/login?as=client" variant="ghost">
@@ -85,12 +85,12 @@ export default async function LoginPage({
         )}
       </header>
 
-      <main className="mx-auto flex w-full max-w-lg flex-1 flex-col justify-center px-4 pb-16 sm:px-6">
+      <main className="mx-auto flex w-full max-w-lg flex-1 flex-col justify-center px-4 pb-[max(4rem,env(safe-area-inset-bottom))] sm:px-6 sm:pb-16">
         <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--accent)]">
           {site.mode === "demo" ? "demo.washcore.ru" : "Кабинет точки"}
         </p>
-        <h1 className="brand-mark mt-3 text-4xl text-[var(--ink)]">{title}</h1>
-        <p className="mt-3 text-[var(--ink-soft)]">{subtitle}</p>
+        <h1 className="brand-mark mt-3 text-3xl text-[var(--ink)] sm:text-4xl">{title}</h1>
+        <p className="mt-3 text-sm text-[var(--ink-soft)] sm:text-base">{subtitle}</p>
 
         {users.length === 0 ? (
           <div className="mt-8 rounded-xl border border-dashed border-[var(--line)] bg-white/70 p-6 text-sm text-[var(--ink-soft)]">
@@ -118,20 +118,20 @@ export default async function LoginPage({
                       await loginAs(account.email);
                     }}
                   >
-                    <div className="mb-4 flex items-start justify-between gap-3">
-                      <div>
+                    <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                      <div className="min-w-0">
                         <p className="font-semibold text-[var(--ink)]">
                           {account.label}
                         </p>
-                        <p className="mt-1 text-sm text-[var(--ink-soft)]">
+                        <p className="mt-1 break-words text-sm text-[var(--ink-soft)]">
                           {user.name}
                           {org ? ` · ${org.name}` : ""}
                         </p>
-                        <p className="mt-1 text-xs text-[var(--ink-soft)]">
+                        <p className="mt-1 break-all text-xs text-[var(--ink-soft)]">
                           {account.email}
                         </p>
                       </div>
-                      <span className="rounded-md bg-[var(--teal-soft)] px-2 py-1 text-xs font-semibold text-[var(--teal)]">
+                      <span className="w-fit shrink-0 rounded-md bg-[var(--teal-soft)] px-2 py-1 text-xs font-semibold text-[var(--teal)]">
                         {account.description}
                       </span>
                     </div>

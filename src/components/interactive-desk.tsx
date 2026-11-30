@@ -478,7 +478,10 @@ export function InteractiveDesk({
         </div>
       ) : null}
 
-      <div className="overflow-x-auto rounded-xl border border-[var(--line)] bg-white/90 shadow-[var(--shadow)] touch-pan-x">
+      <p className="mb-2 text-xs text-[var(--ink-soft)] lg:hidden">
+        Стол широкий — листайте вбок пальцем.
+      </p>
+      <div className="-mx-4 overflow-x-auto overscroll-x-contain rounded-none border-y border-[var(--line)] bg-white/90 shadow-[var(--shadow)] touch-pan-x sm:mx-0 sm:rounded-xl sm:border">
         <div className="min-w-[920px]">
           <div
             className="grid border-b border-[var(--line)] bg-[var(--paper)]/90"
