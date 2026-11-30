@@ -14,10 +14,14 @@ git pull origin "$BRANCH"
 npm install
 npx prisma migrate deploy
 npx prisma generate
-npm run db:seed
+# Полный seed затрёт данные. Для смены только пароля демо:
+#   DEMO_PASSWORD='секрет' npm run demo:set-password
+if [[ "${RUN_SEED:-0}" == "1" ]]; then
+  DEMO_PASSWORD="${DEMO_PASSWORD:?задайте DEMO_PASSWORD при RUN_SEED=1}" npm run db:seed
+fi
 npm run build
 
 pm2 restart autoservice
 pm2 status
 curl -fsS -o /dev/null -w "local:%{http_code}\n" http://127.0.0.1:3000/ || true
-echo "Tip: $BRANCH — готово. Проверь http://demo.washcore.ru/ и /login (4 роли)."
+echo "Tip: $BRANCH — готово. Вход: /login (email + DEMO_PASSWORD)."

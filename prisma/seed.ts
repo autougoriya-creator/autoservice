@@ -6,10 +6,19 @@ import {
   PaymentMethod,
   PayMode,
 } from "@prisma/client";
+import { hashPassword } from "../src/lib/password";
 
 const prisma = new PrismaClient();
 
+/** Общий пароль демо-кабинетов. На VPS задай DEMO_PASSWORD и при ротации — scripts/set-demo-passwords.ts */
+function demoPassword(): string {
+  const fromEnv = process.env.DEMO_PASSWORD?.trim();
+  if (fromEnv && fromEnv.length >= 8) return fromEnv;
+  return "WashDemo!change-me";
+}
+
 async function main() {
+  const passwordHash = hashPassword(demoPassword());
   await prisma.stockMovement.deleteMany();
   await prisma.serviceFluidNorm.deleteMany();
   await prisma.serviceClassPrice.deleteMany();
@@ -46,6 +55,7 @@ async function main() {
       email: "owner@demo.local",
       name: "Ирина Владельцева",
       phone: "+7 (900) 111-22-33",
+      passwordHash,
     },
   });
 
@@ -54,6 +64,7 @@ async function main() {
       email: "admin@demo.local",
       name: "Ольга Админова",
       phone: "+7 (900) 101-20-30",
+      passwordHash,
     },
   });
 
@@ -62,6 +73,7 @@ async function main() {
       email: "staff@demo.local",
       name: "Сергей Мастеров",
       phone: "+7 (900) 222-33-44",
+      passwordHash,
     },
   });
 
@@ -70,6 +82,7 @@ async function main() {
       email: "washer@demo.local",
       name: "Павел Мойщиков",
       phone: "+7 (900) 444-55-66",
+      passwordHash,
     },
   });
 
@@ -78,6 +91,7 @@ async function main() {
       email: "mechanic@demo.local",
       name: "Дмитрий Слесарев",
       phone: "+7 (900) 777-88-99",
+      passwordHash,
     },
   });
 
@@ -86,6 +100,7 @@ async function main() {
       email: "client@demo.local",
       name: "Алексей Клиентов",
       phone: "+7 (900) 333-44-55",
+      passwordHash,
     },
   });
 
@@ -1007,13 +1022,18 @@ async function main() {
 
   console.log("Seed OK");
   console.log("Demo tenant:", org.name, `(${org.slug})`);
-  console.log("Logins (mock auth, no password):");
-  console.log("  owner@demo.local     → владелец (ЗП, экономика, % бонуса админу)");
-  console.log("  admin@demo.local      → администратор (оклад + бонус допродаж за смену, без поста)");
-  console.log("  staff@demo.local      → сотрудник / мойщик (сделка 35%)");
-  console.log("  washer@demo.local     → сотрудник / мойщик (сделка 30%)");
-  console.log("  mechanic@demo.local   → сотрудник / слесарь (оклад)");
-  console.log("  client@demo.local     → клиент (ЛК, 2 авто: Camry + Sportage)");
+  console.log("Logins (email + DEMO_PASSWORD):");
+  console.log("  owner@demo.local     → владелец");
+  console.log("  admin@demo.local      → администратор");
+  console.log("  staff@demo.local      → сотрудник");
+  console.log("  client@demo.local     → клиент");
+  if (process.env.DEMO_PASSWORD?.trim()) {
+    console.log("Пароль взят из DEMO_PASSWORD (в лог не печатаем).");
+  } else {
+    console.log(
+      "Пароль по умолчанию: WashDemo!change-me — смени через DEMO_PASSWORD + set-demo-passwords.ts",
+    );
+  }
 }
 
 main()

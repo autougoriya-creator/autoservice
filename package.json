@@ -12,6 +12,7 @@
     "db:seed": "tsx prisma/seed.ts",
     "db:reset": "prisma migrate reset --force",
     "db:setup": "prisma migrate dev && tsx prisma/seed.ts",
+    "demo:set-password": "tsx scripts/set-demo-passwords.ts",
     "postinstall": "prisma generate"
   },
   "dependencies": {

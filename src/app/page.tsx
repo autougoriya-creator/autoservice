@@ -49,8 +49,8 @@ function DemoLanding({ sessionHome }: { sessionHome: string | null }) {
             Autoservice
           </h1>
           <p className="animate-rise-delay-2 mt-5 max-w-md text-base leading-relaxed text-[var(--ink-soft)] sm:text-lg">
-            Готовая точка «Автомойка Север»: четыре кабинета без пароля —
-            владелец, администратор, сотрудник и клиент.
+            Готовая точка «Автомойка Север»: четыре кабинета — владелец,
+            администратор, сотрудник и клиент. Вход по логину и паролю.
           </p>
           <div className="animate-rise-delay-2 mt-8 flex flex-wrap gap-3">
             {sessionHome ? (
@@ -137,7 +137,7 @@ function HeroVisualMobile() {
       </p>
       <p className="brand-mark mt-3 text-2xl">Посты · запись · ЛК</p>
       <p className="mt-3 text-sm text-white/70">
-        Демо-вход по четырём ролям: без пароля, сразу в нужный кабинет.
+        Демо-вход по четырём ролям: логин и пароль выдаются отдельно.
       </p>
     </div>
   );

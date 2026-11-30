@@ -74,12 +74,14 @@ model Organization {
 }
 
 model User {
-  id        String   @id @default(cuid())
-  email     String   @unique
-  name      String
-  phone     String?
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id           String   @id @default(cuid())
+  email        String   @unique
+  name         String
+  phone        String?
+  /// scrypt-хеш пароля (демо/вход). Без хеша вход по паролю недоступен.
+  passwordHash String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
 
   memberships    Membership[]
   bookings       Booking[]      @relation("ClientBookings")

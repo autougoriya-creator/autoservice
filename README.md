@@ -22,18 +22,28 @@ npm run dev
 
 После `git pull` ветки с рабочим столом обязательно прогоните миграции и seed — иначе `/owner/desk` упадёт на старой схеме БД.
 
-## Демо-вход (пароль не нужен)
+## Демо-вход (логин + пароль)
 
-На `/login` выберите роль — ставится cookie `autoservice_demo_user` на 14 дней.
+На `/login` — email и пароль. Cookie `autoservice_demo_user` на 14 дней.
 
 | Email | Роль | Куда попадает |
 | --- | --- | --- |
 | `owner@demo.local` | Владелец | `/owner` (полный доступ, ЗП, P&L) |
 | `admin@demo.local` | Администратор | `/owner` (стол, «Моя смена»: оклад + бонус допродаж; без P&L) |
 | `staff@demo.local` | Сотрудник · мойщик (сделка 35%) | `/owner/my-work` |
-| `washer@demo.local` | Сотрудник · мойщик (сделка 30%) | `/owner/my-work` |
-| `mechanic@demo.local` | Сотрудник · слесарь (оклад) | `/owner/my-work` |
 | `client@demo.local` | Клиент | `/client` |
+
+Пароль задаётся переменной `DEMO_PASSWORD` (общий для демо-кабинетов).
+
+```bash
+# при seed
+DEMO_PASSWORD='твой-секрет' npm run db:seed
+
+# сменить пароль без пересоздания данных
+DEMO_PASSWORD='новый-секрет' npm run demo:set-password
+```
+
+Локальный fallback без env: `WashDemo!change-me` — на проде обязательно смени.
 
 Демо-тенант: **Автомойка Север** (`sever`).
 
@@ -53,7 +63,8 @@ npm run dev
 ## Полезные команды
 
 ```bash
-npm run db:seed    # пересоздать демо-данные
-npm run db:reset   # миграции с нуля + seed
-npm run build      # production-сборка
+npm run db:seed              # пересоздать демо-данные
+npm run demo:set-password    # сменить DEMO_PASSWORD у демо-юзеров
+npm run db:reset             # миграции с нуля + seed
+npm run build                # production-сборка
 ```
