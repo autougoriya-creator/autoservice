@@ -1,10 +1,8 @@
 import { headers } from "next/headers";
 
 /**
- * portal — единая точка входа washcore.ru (и localhost).
- * tenant — опциональный ярлык {slug}.washcore.ru (не для логина).
- *
- * Демо-мойка = Organization slug "demo" + демо-пользователи, без поддомена demo.
+ * portal — washcore.ru: приветствие сервиса + вход сотрудников.
+ * tenant — {slug}.washcore.ru: клиенты этой мойки (в т.ч. demo.).
  */
 export type SiteMode = "portal" | "tenant";
 
@@ -32,22 +30,16 @@ export function resolveSiteContext(hostHeader: string | null | undefined): SiteC
     return { mode: "portal", host, tenantSlug: null };
   }
 
-  const washcore = host.endsWith(".washcore.ru") || host === "washcore.ru";
-  if (!washcore) {
+  if (host === "washcore.ru" || host === "www.washcore.ru") {
     return { mode: "portal", host, tenantSlug: null };
   }
 
-  // Единый портал (включая устаревший demo. — редирект в middleware)
-  if (
-    host === "washcore.ru" ||
-    host === "www.washcore.ru" ||
-    host === "demo.washcore.ru" ||
-    host === "www.demo.washcore.ru"
-  ) {
+  if (!host.endsWith(".washcore.ru")) {
     return { mode: "portal", host, tenantSlug: null };
   }
 
-  const slug = host.replace(/\.washcore\.ru$/, "");
+  // demo.washcore.ru → slug demo; ivanova.washcore.ru → ivanova
+  const slug = host.replace(/\.washcore\.ru$/, "").replace(/^www\./, "");
   if (!slug || slug.includes(".")) {
     return { mode: "portal", host, tenantSlug: null };
   }

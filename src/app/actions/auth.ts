@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { unstable_rethrow } from "next/navigation";
 import type { Role } from "@prisma/client";
 import { AUTH_COOKIE, DEMO_LOGIN_ACCOUNTS, homeForRole } from "@/lib/auth";
+import { resolveClientOrganization } from "@/lib/client-org";
 import { phoneKey } from "@/lib/phone";
 import { verifyPassword } from "@/lib/password";
 import { prisma } from "@/lib/prisma";
@@ -29,7 +30,7 @@ export async function loginWithPassword(
       return { error: "Введите пароль." };
     }
 
-    // Клиент: телефон + пароль (зафиксировано: клиент = номер).
+    // Клиент: телефон + пароль в контексте мойки (tenant / ?org=).
     if (audience === "client") {
       const phoneRaw = String(formData.get("phone") ?? "");
       const key = phoneKey(phoneRaw);
@@ -37,19 +38,31 @@ export async function loginWithPassword(
         return { error: "Введите номер телефона полностью." };
       }
 
+      const orgSlug = String(formData.get("org") ?? "") || null;
+      const org = await resolveClientOrganization(orgSlug);
+      if (!org) {
+        return {
+          error:
+            "Откройте ссылку своей мойки (например demo.washcore.ru), чтобы войти.",
+        };
+      }
+
       const clients = await prisma.user.findMany({
         where: {
           phone: { not: null },
-          memberships: { some: { role: "CLIENT" } },
+          memberships: {
+            some: { role: "CLIENT", organizationId: org.id },
+          },
         },
         include: {
-          memberships: { where: { role: "CLIENT" }, take: 1 },
+          memberships: {
+            where: { role: "CLIENT", organizationId: org.id },
+            take: 1,
+          },
         },
       });
 
-      const user = clients.find(
-        (u) => u.phone && phoneKey(u.phone) === key,
-      );
+      const user = clients.find((u) => u.phone && phoneKey(u.phone) === key);
 
       if (!user || user.memberships.length === 0) {
         return { error: "Неверный телефон или пароль." };
@@ -104,13 +117,13 @@ export async function loginWithPassword(
     if (audience === "staff" && !STAFF_ROLES.has(role)) {
       return {
         error:
-          "Это вход для сотрудников. Клиенту — форма на главной (телефон + пароль).",
+          "Это вход для сотрудников. Клиенту — ссылка вашей мойки (поддомен).",
       };
     }
 
     if (audience === "any" && role === "CLIENT") {
       return {
-        error: "Клиенту нужен вход по телефону на главной washcore.ru.",
+        error: "Клиенту нужен вход на поддомене мойки (телефон + пароль).",
       };
     }
 

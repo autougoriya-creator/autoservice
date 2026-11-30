@@ -19,6 +19,7 @@ export function LoginForm({
   submitLabel = "Войти",
   idPrefix = "",
   audience = "any",
+  orgSlug,
   className = "mt-8 space-y-4",
 }: {
   defaultEmail?: string;
@@ -30,6 +31,8 @@ export function LoginForm({
   idPrefix?: string;
   /** client — телефон+пароль; staff — email+пароль; any — email (сотрудники) */
   audience?: "client" | "staff" | "any";
+  /** Явный slug мойки (если не из Host) */
+  orgSlug?: string;
   className?: string;
 }) {
   const [state, action, pending] = useActionState(loginWithPassword, initialState);
@@ -52,6 +55,7 @@ export function LoginForm({
       autoComplete="on"
     >
       <input type="hidden" name="audience" value={audience} />
+      {orgSlug ? <input type="hidden" name="org" value={orgSlug} /> : null}
       <div>
         <label
           htmlFor={loginId}

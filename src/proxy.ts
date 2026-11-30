@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 
-/** Устаревший demo.washcore.ru → единый портал washcore.ru */
+/** www.demo → demo; www → apex. Клиентский demo. не трогаем. */
 export function proxy(request: NextRequest) {
   const host = (
     request.headers.get("x-forwarded-host")?.split(",")[0]?.trim() ||
@@ -11,7 +11,15 @@ export function proxy(request: NextRequest) {
     .toLowerCase()
     .split(":")[0];
 
-  if (host === "demo.washcore.ru" || host === "www.demo.washcore.ru") {
+  if (host === "www.demo.washcore.ru") {
+    const url = request.nextUrl.clone();
+    url.host = "demo.washcore.ru";
+    url.port = "";
+    url.protocol = "https:";
+    return NextResponse.redirect(url, 308);
+  }
+
+  if (host === "www.washcore.ru") {
     const url = request.nextUrl.clone();
     url.host = "washcore.ru";
     url.port = "";

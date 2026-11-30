@@ -1,20 +1,10 @@
-# Структура доменов и входа Washcore
+# Структура доменов и входа WashCore
 
-## Единая точка входа
+Зафиксировано: 2026-11-30.
 
-Поддомен **`demo.` не используем**. Демо = обычная организация `slug=demo` + демо-пользователи.
+- **`washcore.ru`** — приветствие сервиса + «Войти» для сотрудников/владельца (email).
+- **`{slug}.washcore.ru`** — клиенты этой мойки (телефон, регистрация, запись).
+- **`demo.washcore.ru`** — демо-мойка (org `slug=demo`), тот же клиентский паттерн.
+- `www.` → apex / `www.demo.` → `demo.`
 
-| Кто | Вход на `washcore.ru` | После логина |
-| --- | --- | --- |
-| Клиент | по центру «Войти как клиент» | `/client` |
-| Сотрудник / админ / владелец | сверху «Войти» | `/owner` или `/my-work` |
-| Владелец нескольких моек | тот же `/login` | выбор организации (далее) |
-
-`demo.washcore.ru` → 308 на `washcore.ru` (`src/proxy.ts`).
-
-```mermaid
-flowchart LR
-  portal["washcore.ru"] --> login["/login"]
-  login --> org["Membership → Organization"]
-  org --> cabinets["/client · /owner · /my-work"]
-```
+Подробнее в Project store: `docs/washcore-domain-structure.md`.

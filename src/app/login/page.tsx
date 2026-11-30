@@ -1,41 +1,55 @@
 import { redirect } from "next/navigation";
 import { getSession, homeForRole } from "@/lib/auth";
+import { getSiteContext } from "@/lib/site-mode";
+import { resolveClientOrganization } from "@/lib/client-org";
 import { BrandMark, ButtonLink } from "@/components/ui";
 import { LoginForm } from "@/components/login-form";
 
 export default async function LoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ staff?: string; as?: string }>;
+  searchParams: Promise<{ staff?: string; as?: string; org?: string }>;
 }) {
   const session = await getSession();
   if (session) {
     redirect(homeForRole(session.membership.role));
   }
 
+  const site = await getSiteContext();
   const params = await searchParams;
-  const staffOnly = params.staff === "1" || params.staff === "true";
-  const clientOnly = !staffOnly && (params.as === "client" || !params.as);
+  const staffRequested = params.staff === "1" || params.staff === "true";
+  const clientRequested = params.as === "client";
 
-  const title = staffOnly
-    ? "Вход для сотрудников"
-    : clientOnly
-      ? "Вход для клиента"
-      : "Вход";
+  if (site.mode === "portal" && !staffRequested && clientRequested) {
+    redirect("https://demo.washcore.ru/");
+  }
+
+  const staffOnly =
+    site.mode === "portal" ? true : staffRequested && !clientRequested;
+
+  const org = staffOnly
+    ? null
+    : await resolveClientOrganization(params.org ?? null);
+
+  if (!staffOnly && !org) {
+    redirect(site.mode === "tenant" ? "/" : "https://demo.washcore.ru/");
+  }
+
+  const title = staffOnly ? "Вход для сотрудников" : "Вход для клиента";
   const subtitle = staffOnly
     ? "Владелец, администратор или сотрудник. После входа откроется кабинет вашей мойки."
-    : "Телефон и пароль. Запись онлайн и история визитов; мойка — из вашей учётной записи.";
+    : `Телефон и пароль · ${org?.name ?? "моя мойка"}`;
 
   return (
     <div className="grain relative flex min-h-screen flex-col overflow-x-hidden">
       <header className="mx-auto flex w-full max-w-6xl items-center justify-between gap-3 px-4 py-5 pt-[max(1.25rem,env(safe-area-inset-top))] sm:px-6 sm:py-6">
         <BrandMark className="min-w-0 truncate text-xl text-[var(--ink)]" />
         {staffOnly ? (
-          <ButtonLink href="/login?as=client" variant="ghost">
+          <ButtonLink href="https://demo.washcore.ru/" variant="ghost">
             Клиенту
           </ButtonLink>
         ) : (
-          <ButtonLink href="/login?staff=1" variant="ghost">
+          <ButtonLink href="https://washcore.ru/login?staff=1" variant="ghost">
             Сотрудникам
           </ButtonLink>
         )}
@@ -56,6 +70,7 @@ export default async function LoginPage({
           <LoginForm
             audience={staffOnly ? "staff" : "client"}
             idPrefix={staffOnly ? "staff-" : "client-"}
+            orgSlug={org?.slug}
             emailPlaceholder="owner@demo.local"
             phonePlaceholder="+7 900 333-44-55"
             emailHint={
@@ -63,7 +78,7 @@ export default async function LoginPage({
                 ? "Кабинет сотрудников. Демо: owner@ / admin@ / staff@demo.local + DEMO_PASSWORD"
                 : "Кабинет клиента. Демо: +7 900 333-44-55 + DEMO_PASSWORD"
             }
-            submitLabel={staffOnly ? "Войти" : "Войти как клиент"}
+            submitLabel="Войти"
           />
         </div>
       </main>
