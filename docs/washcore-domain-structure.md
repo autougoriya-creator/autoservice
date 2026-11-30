@@ -7,7 +7,7 @@
 
 | Хост | mode | Назначение |
 | --- | --- | --- |
-| `washcore.ru` / `www` | marketing | витрина → ссылка на демо |
+| `washcore.ru` / `www` | marketing | сверху «Войти» + «Открыть демо», по центру вход клиента |
 | `demo.washcore.ru` | tenant `demo` | тестовый контур |
 | `{slug}.washcore.ru` | tenant | боевая точка |
 | localhost / IP | tenant `demo` | разработка |
