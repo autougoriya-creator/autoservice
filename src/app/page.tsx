@@ -14,7 +14,7 @@ export default async function LandingPage() {
   return <MarketingLanding sessionHome={sessionHome} />;
 }
 
-/** Корень washcore.ru — витрина; демо-кабинет на demo.washcore.ru */
+/** Корень washcore.ru — витрина: сверху вход + демо, по центру вход клиента */
 function MarketingLanding({ sessionHome }: { sessionHome: string | null }) {
   return (
     <div className="grain relative flex min-h-screen flex-col overflow-x-hidden">
@@ -25,35 +25,51 @@ function MarketingLanding({ sessionHome }: { sessionHome: string | null }) {
 
       <header className="relative z-10 mx-auto flex w-full max-w-6xl items-center justify-between gap-3 px-4 py-5 pt-[max(1.25rem,env(safe-area-inset-top))] sm:px-6 sm:py-6">
         <BrandMark className="min-w-0 truncate text-xl text-[var(--ink)] sm:text-2xl" />
-        <nav className="flex shrink-0 items-center gap-3">
+        <nav className="flex shrink-0 flex-wrap items-center justify-end gap-2 sm:gap-3">
           {sessionHome ? (
             <ButtonLink href={sessionHome} variant="dark">
               В кабинет
             </ButtonLink>
           ) : (
-            <ButtonLink href="https://demo.washcore.ru/login" variant="ghost">
-              Демо
-            </ButtonLink>
+            <>
+              <ButtonLink
+                href="https://demo.washcore.ru/login?staff=1"
+                variant="ghost"
+              >
+                Войти
+              </ButtonLink>
+              <ButtonLink href="https://demo.washcore.ru/" variant="dark">
+                Открыть демо
+              </ButtonLink>
+            </>
           )}
         </nav>
       </header>
 
-      <section className="relative z-10 mx-auto flex w-full max-w-xl flex-1 flex-col justify-center px-4 pb-[max(5rem,env(safe-area-inset-bottom))] pt-6 sm:px-6 sm:pb-20 sm:pt-8">
-        <p className="animate-rise text-xs font-semibold uppercase tracking-[0.22em] text-[var(--accent)]">
-          washcore.ru
+      <section className="relative z-10 mx-auto flex w-full max-w-lg flex-1 flex-col justify-center px-4 pb-[max(5rem,env(safe-area-inset-bottom))] pt-6 sm:px-6 sm:pb-20 sm:pt-8">
+        <p className="animate-rise text-center text-xs font-semibold uppercase tracking-[0.22em] text-[var(--accent)]">
+          Онлайн-запись
         </p>
-        <h1 className="animate-rise-delay brand-mark mt-4 text-4xl leading-[1.05] text-[var(--ink)] sm:text-6xl">
+        <h1 className="animate-rise-delay brand-mark mt-4 text-center text-4xl leading-[1.05] text-[var(--ink)] sm:text-5xl">
           Autoservice
         </h1>
-        <p className="animate-rise-delay-2 mt-5 max-w-md text-base leading-relaxed text-[var(--ink-soft)] sm:text-lg">
-          SaaS для автомоек и сервисов: стол, запись, склад и кабинет клиента.
-          Живой тестовый контур — на demo.washcore.ru.
+        <p className="animate-rise-delay-2 mx-auto mt-4 max-w-md text-center text-base leading-relaxed text-[var(--ink-soft)]">
+          Войдите в кабинет клиента, чтобы записаться на мойку и смотреть
+          историю визитов.
         </p>
-        <div className="animate-rise-delay-2 mt-8 flex flex-wrap gap-3">
-          <ButtonLink href="https://demo.washcore.ru/">Открыть демо</ButtonLink>
-          <ButtonLink href="https://demo.washcore.ru/login" variant="ghost">
-            Войти в демо
-          </ButtonLink>
+        <div className="animate-rise-delay-2 mt-8 flex flex-col items-stretch gap-3 sm:mx-auto sm:w-full sm:max-w-xs">
+          {sessionHome ? (
+            <ButtonLink href={sessionHome} className="justify-center">
+              В кабинет
+            </ButtonLink>
+          ) : (
+            <ButtonLink
+              href="https://demo.washcore.ru/login?as=client"
+              className="justify-center"
+            >
+              Войти как клиент
+            </ButtonLink>
+          )}
         </div>
       </section>
     </div>
