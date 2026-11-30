@@ -90,8 +90,8 @@ export default async function PostsBoardPage() {
         title="Посты точки"
         description={
           staffView
-            ? "Часы смены и ближайшие записи на ваших постах. Исполнители и дни работы — в «График»."
-            : "Добавляйте посты, задавайте часы смены (шаблон). Дни работы и исполнители — только через календарь в «График». Запись на пост возможна, когда по графику пост в работе и на слот назначен исполнитель."
+            ? "Окно записи поста и ближайшие визиты. Кто работает в какой день — в «График»."
+            : "Пост = бокс. Здесь задаёте название и суточное окно записи (например 08:00–20:00). Кто работает и в какие дни — только в «График». Клиент сможет записаться, когда на слот в графике есть исполнитель."
         }
       />
 
@@ -123,7 +123,11 @@ export default async function PostsBoardPage() {
                   placeholder="Напр. Пост 4"
                 />
               </Field>
-              <Field label="Смена с" htmlFor="new-start">
+              <Field
+                label="Запись с"
+                htmlFor="new-start"
+                hint="Суточное окно, не график"
+              >
                 <TextSelect
                   id="new-start"
                   name="workStartHour"
@@ -136,7 +140,7 @@ export default async function PostsBoardPage() {
                   ))}
                 </TextSelect>
               </Field>
-              <Field label="Смена до" htmlFor="new-end">
+              <Field label="Запись до" htmlFor="new-end">
                 <TextSelect id="new-end" name="workEndHour" defaultValue="20">
                   {Array.from({ length: 24 }, (_, i) => i + 1).map((h) => (
                     <option key={h} value={h}>
@@ -203,7 +207,11 @@ export default async function PostsBoardPage() {
                     />
                   </Field>
                   <div className="grid grid-cols-2 gap-2">
-                    <Field label="Порядок" htmlFor={`sort-${post.id}`}>
+                    <Field
+                      label="№ в списке"
+                      htmlFor={`sort-${post.id}`}
+                      hint="Только сортировка"
+                    >
                       <TextInput
                         id={`sort-${post.id}`}
                         name="sortOrder"
@@ -230,19 +238,20 @@ export default async function PostsBoardPage() {
 
               <div className="mt-4 rounded-lg bg-[var(--paper)] px-3 py-3">
                 <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[var(--ink-soft)]">
-                  Часы смены (шаблон)
+                  Окно записи
                 </p>
                 <p className="mt-1 text-sm font-semibold text-[var(--ink)]">
                   {formatPostHours(post.workStartHour, post.workEndHour)}
                 </p>
                 <p className="mt-1 text-xs text-[var(--ink-soft)]">
-                  Дни работы задаются в календаре графика, не «вечным» режимом.
+                  В эти часы клиент может выбрать слот. Кто стоит на посту и в
+                  какие дни — настраивается в «График», не здесь.
                 </p>
                 {ownerView ? (
                   <form action={updatePostHours} className="mt-3 space-y-2">
                     <input type="hidden" name="postId" value={post.id} />
                     <div className="grid grid-cols-2 gap-2">
-                      <Field label="С" htmlFor={`start-${post.id}`}>
+                      <Field label="Запись с" htmlFor={`start-${post.id}`}>
                         <TextSelect
                           id={`start-${post.id}`}
                           name="workStartHour"
@@ -255,7 +264,7 @@ export default async function PostsBoardPage() {
                           ))}
                         </TextSelect>
                       </Field>
-                      <Field label="До" htmlFor={`end-${post.id}`}>
+                      <Field label="Запись до" htmlFor={`end-${post.id}`}>
                         <TextSelect
                           id={`end-${post.id}`}
                           name="workEndHour"
@@ -272,7 +281,7 @@ export default async function PostsBoardPage() {
                       </Field>
                     </div>
                     <SubmitButton className="w-full sm:w-auto">
-                      Сохранить часы
+                      Сохранить окно
                     </SubmitButton>
                   </form>
                 ) : null}

@@ -154,7 +154,7 @@ export async function createClientSelfBooking(
     ) {
       const pad = (n: number) => String(n).padStart(2, "0");
       return {
-        error: `Запись на «${post.name}» по шаблону смены с ${pad(post.workStartHour)}:00 до ${pad(post.workEndHour)}:00`,
+        error: `Запись на «${post.name}» возможна с ${pad(post.workStartHour)}:00 до ${pad(post.workEndHour)}:00`,
       };
     }
 
