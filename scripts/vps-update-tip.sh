@@ -23,5 +23,7 @@ npm run build
 
 pm2 restart autoservice
 pm2 status
-curl -fsS -o /dev/null -w "local:%{http_code}\n" http://127.0.0.1:3000/ || true
-echo "Tip: $BRANCH — готово. Вход: /login (email + DEMO_PASSWORD)."
+# Без -f: сразу после restart / может ещё подниматься; Host как у продакшена.
+code="$(curl -sS -o /dev/null -w "%{http_code}" -H "Host: washcore.ru" http://127.0.0.1:3000/ || echo fail)"
+echo "local check: $code (ожидаем 200; если не 200 — подожди 5с и curl снова)"
+echo "Tip: $BRANCH — готово. Вход: клиент на /, сотрудники /login?staff=1."
