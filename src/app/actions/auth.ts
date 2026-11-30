@@ -106,7 +106,7 @@ export async function loginWithPassword(
     const user = await prisma.user.findUnique({
       where: { email },
       include: {
-        memberships: { take: 1 },
+        memberships: { orderBy: { createdAt: "asc" } },
       },
     });
 
@@ -122,7 +122,9 @@ export async function loginWithPassword(
       return { error: "Неверный логин или пароль." };
     }
 
-    const role = user.memberships[0].role;
+    const role =
+      user.memberships.find((m) => m.role === "PLATFORM_ADMIN")?.role ??
+      user.memberships[0].role;
 
     if (audience === "staff" && !STAFF_ROLES.has(role)) {
       return {

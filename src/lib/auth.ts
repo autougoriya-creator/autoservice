@@ -31,14 +31,17 @@ export async function getSession(): Promise<SessionUser | null> {
     include: {
       memberships: {
         include: { organization: true },
-        take: 1,
+        orderBy: { createdAt: "asc" },
       },
     },
   });
 
   if (!user || user.memberships.length === 0) return null;
 
-  const membership = user.memberships[0];
+  // Админ платформы может иметь только служебную membership — берём её приоритетно.
+  const membership =
+    user.memberships.find((m) => m.role === "PLATFORM_ADMIN") ??
+    user.memberships[0];
   return {
     id: user.id,
     email: user.email,

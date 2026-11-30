@@ -1,10 +1,18 @@
 /**
  * Создаёт / обновляет админа системы без полного seed.
+ *
+ *   cd /var/www/autoservice
  *   DEMO_PASSWORD='секрет' npx tsx scripts/ensure-platform-admin.ts
+ *
+ * Или с паролем из .env (dotenv подхватит сам):
+ *   npx tsx scripts/ensure-platform-admin.ts
  */
-import "dotenv/config";
+import { config } from "dotenv";
+import { resolve } from "path";
 import { PrismaClient, Role } from "@prisma/client";
-import { hashPassword } from "../src/lib/password";
+import { hashPassword, verifyPassword } from "../src/lib/password";
+
+config({ path: resolve(process.cwd(), ".env") });
 
 const prisma = new PrismaClient();
 const EMAIL = "platform@washcore.local";
@@ -14,7 +22,14 @@ async function main() {
   const password = process.env.DEMO_PASSWORD?.trim();
   if (!password || password.length < 8) {
     throw new Error(
-      "Задай DEMO_PASSWORD (мин. 8 символов):\n  DEMO_PASSWORD='…' npx tsx scripts/ensure-platform-admin.ts",
+      "DEMO_PASSWORD пуст или короче 8 символов.\n" +
+        "  DEMO_PASSWORD='ваш-пароль' npx tsx scripts/ensure-platform-admin.ts",
+    );
+  }
+
+  if (!(Role as Record<string, string>).PLATFORM_ADMIN) {
+    throw new Error(
+      "В Prisma Client нет Role.PLATFORM_ADMIN — сделай: npx prisma generate && npm run build",
     );
   }
 
@@ -55,7 +70,23 @@ async function main() {
     });
   }
 
-  console.log(`OK: ${EMAIL} → /platform (пароль из DEMO_PASSWORD)`);
+  const check = await prisma.user.findUnique({
+    where: { email: EMAIL },
+    include: { memberships: true },
+  });
+  if (!check?.passwordHash || !verifyPassword(password, check.passwordHash)) {
+    throw new Error("Пароль записался, но verifyPassword не проходит — баг хеша.");
+  }
+  if (!check.memberships.some((m) => m.role === "PLATFORM_ADMIN")) {
+    throw new Error("Нет membership PLATFORM_ADMIN.");
+  }
+
+  console.log("OK: пользователь создан/обновлён");
+  console.log(`  email: ${EMAIL}`);
+  console.log(`  role: PLATFORM_ADMIN`);
+  console.log(`  password length: ${password.length} (из DEMO_PASSWORD, не печатаем)`);
+  console.log(`  db: ${process.env.DATABASE_URL ?? "(не задан)"}`);
+  console.log("  вход: washcore.ru → Войти → этот email + DEMO_PASSWORD → /platform");
 }
 
 main()
