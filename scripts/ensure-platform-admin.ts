@@ -1,24 +1,39 @@
 /**
- * Создаёт / обновляет админа системы без полного seed.
+ * Создаёт / обновляет админа системы.
  *
- *   cd /var/www/autoservice
- *   DEMO_PASSWORD='секрет' npx tsx scripts/ensure-platform-admin.ts
- *
- * Или с паролем из .env (dotenv подхватит сам):
- *   npx tsx scripts/ensure-platform-admin.ts
+ *   DEMO_PASSWORD='секрет-мин-8' npx tsx scripts/ensure-platform-admin.ts
  */
 import { config } from "dotenv";
+import { existsSync } from "fs";
 import { resolve } from "path";
 import { PrismaClient, Role } from "@prisma/client";
 import { hashPassword, verifyPassword } from "../src/lib/password";
 
-// Пустой export DEMO_PASSWORD= из shell перекрывает .env — сбрасываем и грузим файл заново.
+const root = process.cwd();
 if (!process.env.DEMO_PASSWORD?.trim()) {
   delete process.env.DEMO_PASSWORD;
 }
-config({ path: resolve(process.cwd(), ".env"), override: true });
+config({ path: resolve(root, ".env"), override: true });
 
-const prisma = new PrismaClient();
+/** Один и тот же файл, что у Next: prisma/dev.db */
+function resolveSqliteUrl(): string {
+  const raw = process.env.DATABASE_URL?.trim() || "file:./prisma/dev.db";
+  if (!raw.startsWith("file:")) {
+    return raw;
+  }
+  let pathPart = raw.slice("file:".length);
+  // ./dev.db (старый) → prisma/dev.db; ./prisma/dev.db — как есть
+  if (pathPart === "./dev.db" || pathPart === "dev.db") {
+    pathPart = "./prisma/dev.db";
+  }
+  const abs = resolve(root, pathPart.replace(/^\.\//, ""));
+  return `file:${abs}`;
+}
+
+const databaseUrl = resolveSqliteUrl();
+process.env.DATABASE_URL = databaseUrl;
+
+const prisma = new PrismaClient({ datasources: { db: { url: databaseUrl } } });
 const EMAIL = "platform@washcore.local";
 const ORG_SLUG = "_platform";
 
@@ -26,17 +41,21 @@ async function main() {
   const password = process.env.DEMO_PASSWORD?.trim();
   if (!password || password.length < 8) {
     throw new Error(
-      "В .env нет DEMO_PASSWORD (или короче 8 символов).\n" +
-        "Задай явно:\n" +
-        "  DEMO_PASSWORD='ваш-пароль-мин-8' npx tsx scripts/ensure-platform-admin.ts\n" +
-        "Или допиши DEMO_PASSWORD=... в /var/www/autoservice/.env",
+      "Нужен DEMO_PASSWORD (≥8).\n" +
+        "  DEMO_PASSWORD='ваш-пароль' npx tsx scripts/ensure-platform-admin.ts",
     );
   }
 
   if (!(Role as Record<string, string>).PLATFORM_ADMIN) {
-    throw new Error(
-      "В Prisma Client нет Role.PLATFORM_ADMIN — сделай: npx prisma generate && npm run build",
-    );
+    throw new Error("Нет Role.PLATFORM_ADMIN — npx prisma generate");
+  }
+
+  const filePath = databaseUrl.startsWith("file:")
+    ? databaseUrl.slice("file:".length)
+    : null;
+  console.log(`DB URL: ${databaseUrl}`);
+  if (filePath) {
+    console.log(`DB file exists: ${existsSync(filePath)} (${filePath})`);
   }
 
   const passwordHash = hashPassword(password);
@@ -81,18 +100,21 @@ async function main() {
     include: { memberships: true },
   });
   if (!check?.passwordHash || !verifyPassword(password, check.passwordHash)) {
-    throw new Error("Пароль записался, но verifyPassword не проходит — баг хеша.");
+    throw new Error("verifyPassword не проходит после записи.");
   }
   if (!check.memberships.some((m) => m.role === "PLATFORM_ADMIN")) {
     throw new Error("Нет membership PLATFORM_ADMIN.");
   }
 
+  const washCount = await prisma.organization.count({
+    where: { slug: { not: ORG_SLUG } },
+  });
+
   console.log("OK: пользователь создан/обновлён");
   console.log(`  email: ${EMAIL}`);
-  console.log(`  role: PLATFORM_ADMIN`);
-  console.log(`  password length: ${password.length} (из DEMO_PASSWORD, не печатаем)`);
-  console.log(`  db: ${process.env.DATABASE_URL ?? "(не задан)"}`);
-  console.log("  вход: washcore.ru → Войти → этот email + DEMO_PASSWORD → /platform");
+  console.log(`  password length: ${password.length}`);
+  console.log(`  washes in this DB: ${washCount}`);
+  console.log("  вход: https://washcore.ru/login?staff=1");
 }
 
 main()
