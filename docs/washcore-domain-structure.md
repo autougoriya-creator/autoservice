@@ -1,23 +1,22 @@
-# Структура доменов Washcore
+# Структура доменов и входа Washcore
 
-## Решение
+## Целевая модель: единая точка входа
 
-**`demo.washcore.ru` = рабочая точка тестового контура** (`slug=demo`).  
-Тот же tenant UX, что у боевых моек. Отдельного demo-only UI нет.
+Поддомен **не** главный способ войти. Пользователь заходит на **`washcore.ru`**, вводит email + пароль — система сама определяет мойку и роль через Membership.
 
-| Хост | mode | Назначение |
+| Кто | Вход | После логина |
 | --- | --- | --- |
-| `washcore.ru` / `www` | marketing | сверху «Войти» + «Открыть демо», по центру вход клиента |
-| `demo.washcore.ru` | tenant `demo` | тестовый контур |
-| `{slug}.washcore.ru` | tenant | боевая точка |
-| localhost / IP | tenant `demo` | разработка |
+| Клиент | центр витрины / `/login` | `/client` |
+| Сотрудник | сверху «Войти» / `/login` | `/owner/my-work` |
+| Админ / владелец | сверху «Войти» / `/login` | `/owner` |
 
-Код: `src/lib/site-mode.ts`.
+`demo.washcore.ru` — ярлык тестового тенанта `slug=demo`, не отдельная логика входа.
 
 ```mermaid
 flowchart LR
-  apex["washcore.ru"] --> marketing["витрина"]
-  demo["demo.washcore.ru"] --> tenant["tenant UX"]
-  slug["{slug}.washcore.ru"] --> tenant
-  tenant --> cabinets["owner / staff / client"]
+  portal["washcore.ru"] --> login["/login"]
+  login --> org["Organization + Role"]
+  org --> cabinets["/client · /owner · /my-work"]
 ```
+
+Канон подробнее: Project store `docs/washcore-domain-structure.md`.
