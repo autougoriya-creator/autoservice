@@ -1,23 +1,23 @@
 # Структура доменов Washcore
 
-Каноническая копия: Project store `docs/washcore-domain-structure.md`.
-
 ## Решение
 
-**`demo.washcore.ru` = рабочая точка тестового контура** (`slug=demo`), тот же UX что у боевых тенантов.  
-Отдельный «демо-only» режим UI не нужен — так тестируем реальный контур.
+**`demo.washcore.ru` = рабочая точка тестового контура** (`slug=demo`).  
+Тот же tenant UX, что у боевых моек. Отдельного demo-only UI нет.
 
-| Хост | Назначение |
-| --- | --- |
-| `washcore.ru` / `www` | витрина (цель) |
-| `demo.washcore.ru` | тестовый тенант |
-| `{slug}.washcore.ru` | рабочая точка клиента |
+| Хост | mode | Назначение |
+| --- | --- | --- |
+| `washcore.ru` / `www` | marketing | витрина → ссылка на демо |
+| `demo.washcore.ru` | tenant `demo` | тестовый контур |
+| `{slug}.washcore.ru` | tenant | боевая точка |
+| localhost / IP | tenant `demo` | разработка |
+
+Код: `src/lib/site-mode.ts`.
 
 ```mermaid
 flowchart LR
+  apex["washcore.ru"] --> marketing["витрина"]
   demo["demo.washcore.ru"] --> tenant["tenant UX"]
   slug["{slug}.washcore.ru"] --> tenant
   tenant --> cabinets["owner / staff / client"]
 ```
-
-Код сейчас ещё делит `mode: demo | tenant` — цель: `demo.` → tenant `demo`.

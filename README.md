@@ -45,7 +45,7 @@ DEMO_PASSWORD='новый-секрет' npm run demo:set-password
 
 Локальный fallback без env: `WashDemo!change-me` — на проде обязательно смени.
 
-Демо-тенант: **Автомойка Север** (`sever`).
+Тестовый тенант: **Автомойка Север** (`slug=demo` → `demo.washcore.ru`), тот же UX что у боевых точек.
 
 ## Что демострировать
 
