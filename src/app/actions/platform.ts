@@ -78,6 +78,12 @@ export async function createWashOrganization(
           slug,
           workOrderSeq: 0,
           adminUpsellBonusPercent: 0,
+          // Боевая мойка стартует без доп. модулей — владелец включает в «Учёт».
+          featureStaffPayroll: false,
+          featureClientLoyalty: false,
+          featureWarehouse: false,
+          featureAdminUpsellBonus: false,
+          clientLoyaltyEarnPercent: 5,
           trialEndsAt,
           paidUntil: null,
           billingPlan: null,

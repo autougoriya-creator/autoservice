@@ -35,25 +35,6 @@ function intOr(formData: FormData, key: string, fallback = 0) {
   return Number.isFinite(n) ? n : fallback;
 }
 
-export async function updateAdminUpsellBonusPercent(formData: FormData) {
-  const session = await requireOwnerSession();
-  const organizationId = orgIdOf(session);
-  const percent = Math.max(
-    0,
-    Math.min(100, intOr(formData, "adminUpsellBonusPercent", 0)),
-  );
-
-  await prisma.organization.update({
-    where: { id: organizationId },
-    data: { adminUpsellBonusPercent: percent },
-  });
-
-  revalidatePath("/owner/staff");
-  revalidatePath("/owner/pnl");
-  revalidatePath("/owner/my-work");
-  redirect("/owner/staff");
-}
-
 /** OWNER: создать сотрудника (User + STAFF/ADMIN + StaffProfile) с паролем. */
 export async function createOrgStaffUser(formData: FormData) {
   const session = await requireOwnerSession();

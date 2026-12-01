@@ -3,6 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import type { PaymentMethod } from "@prisma/client";
+import { accrueClientLoyaltyOnClose } from "@/lib/client-loyalty";
+import { getOrgFeatures } from "@/lib/org-features";
 import { prisma } from "@/lib/prisma";
 import { resolveServicePriceRub } from "@/lib/pricing";
 import { orgIdOf, requireStaffSession } from "@/lib/tenant";
@@ -200,7 +202,9 @@ export async function updateWorkOrderStatus(formData: FormData) {
       totalRub,
     );
 
-    const writeOffByNorms = str(formData, "writeOffByNorms") === "1";
+    const features = await getOrgFeatures(organizationId);
+    const writeOffByNorms =
+      Boolean(features?.warehouse) && str(formData, "writeOffByNorms") === "1";
     const now = new Date();
     await prisma.workOrder.updateMany({
       where: { id, organizationId },
@@ -223,6 +227,13 @@ export async function updateWorkOrderStatus(formData: FormData) {
       revalidatePath("/owner/warehouse");
       revalidatePath("/owner/warehouse/reconcile");
     }
+    await accrueClientLoyaltyOnClose({
+      organizationId,
+      customerId: current.customerId,
+      totalRub,
+    });
+    revalidatePath("/owner/clients");
+    revalidatePath("/client");
   } else {
     if (current.status === "CLOSED") {
       throw new Error("Закрытый заказ-наряд нельзя менять");

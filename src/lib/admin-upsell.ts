@@ -92,9 +92,15 @@ export async function buildAdminUpsellBonus(
 
   const org = await prisma.organization.findFirst({
     where: { id: organizationId },
-    select: { adminUpsellBonusPercent: true },
+    select: {
+      adminUpsellBonusPercent: true,
+      featureAdminUpsellBonus: true,
+    },
   });
-  const bonusPercent = org?.adminUpsellBonusPercent ?? 0;
+  const bonusPercent =
+    org?.featureAdminUpsellBonus === false
+      ? 0
+      : (org?.adminUpsellBonusPercent ?? 0);
 
   const closed = await prisma.workOrder.findMany({
     where: {

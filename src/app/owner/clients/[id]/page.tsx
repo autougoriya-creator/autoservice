@@ -2,7 +2,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { deleteCustomer, updateCustomer } from "@/app/actions/directories";
 import { prisma } from "@/lib/prisma";
-import { workOrderStatusLabel } from "@/lib/format";
+import { formatRub, workOrderStatusLabel } from "@/lib/format";
+import { requireOrgFeatures } from "@/lib/org-features";
 import { orgIdOf, requireStaffSession } from "@/lib/tenant";
 import { ButtonLink, SectionTitle, SubmitButton } from "@/components/ui";
 import {
@@ -20,6 +21,7 @@ export default async function ClientEditPage({
 }) {
   const session = await requireStaffSession();
   const organizationId = orgIdOf(session);
+  const features = await requireOrgFeatures(organizationId);
   const { id } = await params;
 
   const client = await prisma.customer.findFirst({
@@ -41,8 +43,27 @@ export default async function ClientEditPage({
       <SectionTitle
         eyebrow="Справочник"
         title={client.name}
-        description={`ID клиента: ${client.phone}. Контакты, автомобили и недавние заказ-наряды.`}
+        description={
+          features.clientLoyalty
+            ? `ID клиента: ${client.phone}. Бонусный баланс: ${formatRub(client.bonusBalanceRub)}.`
+            : `ID клиента: ${client.phone}. Контакты, автомобили и недавние заказ-наряды.`
+        }
       />
+
+      {features.clientLoyalty ? (
+        <FormCard>
+          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--ink-soft)]">
+            Бонусная программа
+          </p>
+          <p className="brand-mark mt-2 text-2xl text-[var(--ink)]">
+            {formatRub(client.bonusBalanceRub)}
+          </p>
+          <p className="mt-1 text-sm text-[var(--ink-soft)]">
+            Начисление {features.clientLoyaltyEarnPercent}% от суммы закрытого
+            заказ-наряда.
+          </p>
+        </FormCard>
+      ) : null}
 
       <FormCard>
         <form action={updateCustomer} className="space-y-4">

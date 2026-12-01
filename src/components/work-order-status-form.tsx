@@ -19,6 +19,7 @@ export function WorkOrderStatusForm({
   cashPaidRub,
   terminalPaidRub,
   totalRub,
+  warehouseEnabled = true,
 }: {
   workOrderId: string;
   status: WorkOrderStatus;
@@ -26,6 +27,7 @@ export function WorkOrderStatusForm({
   cashPaidRub: number | null;
   terminalPaidRub: number | null;
   totalRub: number;
+  warehouseEnabled?: boolean;
 }) {
   const [method, setMethod] = useState(paymentMethod ?? "");
   const [cashRub, setCashRub] = useState(
@@ -138,7 +140,7 @@ export function WorkOrderStatusForm({
           </div>
         ) : null}
 
-        {canClose ? (
+        {canClose && warehouseEnabled ? (
           <label className="flex items-start gap-2 text-sm text-[var(--ink)]">
             <input
               type="checkbox"

@@ -73,6 +73,11 @@ async function main() {
       workOrderSeq: 0,
       /// 15% бонуса админу от суммы доп. услуг после самозаписи
       adminUpsellBonusPercent: 15,
+      featureStaffPayroll: true,
+      featureClientLoyalty: true,
+      featureWarehouse: true,
+      featureAdminUpsellBonus: true,
+      clientLoyaltyEarnPercent: 5,
     },
   });
 

@@ -53,6 +53,13 @@ model Organization {
   updatedAt DateTime @updatedAt
   /// % бонуса администратору от суммы доп. услуг (допродажа после самозаписи)
   adminUpsellBonusPercent Int @default(0)
+  /// Доп. модули учёта (включает владелец в «Учёт»).
+  featureStaffPayroll       Boolean @default(true)
+  featureClientLoyalty      Boolean @default(false)
+  featureWarehouse          Boolean @default(true)
+  featureAdminUpsellBonus   Boolean @default(true)
+  /// % от суммы закрытого ЗН — начисление на бонусный баланс клиента.
+  clientLoyaltyEarnPercent  Int     @default(5)
   workOrderSeq      Int              @default(0)
   /// Конец пробного периода (после создания мойки). null = без trial (напр. витрина demo).
   trialEndsAt       DateTime?
@@ -323,6 +330,8 @@ model Customer {
   phone          String
   email          String?
   notes          String?
+  /// Бонусный баланс (₽) при включённой клиентской программе.
+  bonusBalanceRub Int     @default(0)
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
 

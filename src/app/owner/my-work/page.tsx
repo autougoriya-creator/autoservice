@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { buildStaffPayrollEstimate } from "@/lib/pnl";
+import { requireOrgFeatures } from "@/lib/org-features";
 import { orgIdOf, requireStaffSession } from "@/lib/tenant";
 import { formatDateTime, formatRub, workOrderStatusLabel } from "@/lib/format";
 import { payModeLabel, type PeriodKey } from "@/lib/payroll";
@@ -15,6 +16,9 @@ export default async function MyWorkPage({
 }) {
   const session = await requireStaffSession(); // OWNER | ADMIN | STAFF
   const organizationId = orgIdOf(session);
+  const features = await requireOrgFeatures(organizationId);
+  const showPayroll = features.staffPayroll;
+  const showUpsell = features.adminUpsellBonus;
   const sp = await searchParams;
   const period: PeriodKey = sp.period === "week" ? "week" : "day";
 
@@ -49,7 +53,7 @@ export default async function MyWorkPage({
           <SectionTitle
             eyebrow="Моя смена"
             title="Кабинет сотрудника"
-            description="У администратора пока нет профиля оплаты. Владелец может создать оклад и % бонуса за допродажи в разделе «Персонал»."
+            description="У администратора пока нет профиля сотрудника. Владелец создаёт его в «Персонал»; % бонуса за допродажи — в «Учёт»."
           />
           <Link
             href="/owner/schedule"
@@ -82,15 +86,23 @@ export default async function MyWorkPage({
       <SectionTitle
         eyebrow="Моя смена"
         title={profile.user.name}
-        description={`${profile.title} · ${payModeLabel(profile.payMode)}${
-          profile.payMode === "SALARY"
-            ? ` · ${formatRub(profile.salaryRub)}/мес`
-            : ` · ${profile.dealPercent}%`
-        }${
-          isAdminRole && upsellBonusPercent > 0
-            ? ` · бонус допродаж ${upsellBonusPercent}%`
-            : ""
-        }`}
+        description={
+          showPayroll
+            ? `${profile.title} · ${payModeLabel(profile.payMode)}${
+                profile.payMode === "SALARY"
+                  ? ` · ${formatRub(profile.salaryRub)}/мес`
+                  : ` · ${profile.dealPercent}%`
+              }${
+                isAdminRole && showUpsell && upsellBonusPercent > 0
+                  ? ` · бонус допродаж ${upsellBonusPercent}%`
+                  : ""
+              }`
+            : `${profile.title}${
+                isAdminRole && showUpsell && upsellBonusPercent > 0
+                  ? ` · бонус допродаж ${upsellBonusPercent}%`
+                  : ""
+              }`
+        }
       />
 
       <Toolbar>
@@ -102,7 +114,9 @@ export default async function MyWorkPage({
           ) : (
             openAssignments.map((a) => (
               <StatusPill key={a.id} tone="ok">
-                {a.post.name} · доля {a.sharePercent}%
+                {showPayroll
+                  ? `${a.post.name} · доля ${a.sharePercent}%`
+                  : a.post.name}
               </StatusPill>
             ))
           )}
@@ -119,7 +133,7 @@ export default async function MyWorkPage({
 
       <div
         className={`grid gap-4 sm:grid-cols-2 ${
-          isAdminRole ? "lg:grid-cols-2" : ""
+          isAdminRole && showUpsell ? "lg:grid-cols-2" : ""
         }`}
       >
         {isAdminRole ? null : (
@@ -132,25 +146,27 @@ export default async function MyWorkPage({
             </p>
           </div>
         )}
-        <div className="rounded-xl border border-[var(--line)] bg-white/85 p-5">
-          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--ink-soft)]">
-            Оценка начисления
-          </p>
-          <p className="brand-mark mt-3 text-3xl text-[var(--accent)]">
-            {formatRub(estimate)}
-          </p>
-          <p className="mt-2 text-xs text-[var(--ink-soft)]">
-            {isAdminRole
-              ? "Оклад по сменам"
-              : profile.payMode === "SALARY"
-                ? "Доля оклада по дням смен в периоде"
-                : `${profile.dealPercent}% от вашей доли выручки на постах`}
-            {isAdminRole && upsellBonus > 0
-              ? ` + бонус допродаж ${formatRub(upsellBonus)}`
-              : ""}
-          </p>
-        </div>
-        {isAdminRole ? (
+        {showPayroll ? (
+          <div className="rounded-xl border border-[var(--line)] bg-white/85 p-5">
+            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--ink-soft)]">
+              Оценка начисления
+            </p>
+            <p className="brand-mark mt-3 text-3xl text-[var(--accent)]">
+              {formatRub(estimate)}
+            </p>
+            <p className="mt-2 text-xs text-[var(--ink-soft)]">
+              {isAdminRole
+                ? "Оклад по сменам"
+                : profile.payMode === "SALARY"
+                  ? "Доля оклада по дням смен в периоде"
+                  : `${profile.dealPercent}% от вашей доли выручки на постах`}
+              {isAdminRole && showUpsell && upsellBonus > 0
+                ? ` + бонус допродаж ${formatRub(upsellBonus)}`
+                : ""}
+            </p>
+          </div>
+        ) : null}
+        {isAdminRole && showUpsell ? (
           <div className="rounded-xl border border-[var(--line)] bg-white/85 p-5">
             <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--ink-soft)]">
               Бонус за допродажи
@@ -160,7 +176,7 @@ export default async function MyWorkPage({
             </p>
             <p className="mt-2 text-xs text-[var(--ink-soft)]">
               {upsellBonusPercent}% от доп. услуг в закрытых ЗН за смену
-              {baseEstimate > 0
+              {showPayroll && baseEstimate > 0
                 ? ` · оклад ${formatRub(baseEstimate)}`
                 : ""}
             </p>
@@ -168,7 +184,7 @@ export default async function MyWorkPage({
         ) : null}
       </div>
 
-      {isAdminRole ? (
+      {isAdminRole && showUpsell ? (
         <section>
           <h2 className="brand-mark mb-4 text-xl text-[var(--ink)]">
             Допродажи за смену

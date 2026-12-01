@@ -13,6 +13,7 @@ import {
   workOrderTotal,
 } from "@/lib/work-order";
 import { getWashSetupStatus } from "@/lib/org-starter";
+import { requireOrgFeatures } from "@/lib/org-features";
 import { OPS_ROLES, isOwner, isStaff } from "@/lib/tenant";
 import { SectionTitle, StatusPill } from "@/components/ui";
 
@@ -23,6 +24,7 @@ export default async function OwnerDashboardPage() {
   }
   const orgId = session.membership.organization.id;
   const owner = isOwner(session);
+  const features = await requireOrgFeatures(orgId);
 
   const [
     customersCount,
@@ -133,17 +135,22 @@ export default async function OwnerDashboardPage() {
           value={String(openWorkOrders)}
           href="/owner/work-orders"
         />
-        <Metric
-          label="Склад (SKU)"
-          value={String(fluidSkuCount)}
-          href="/owner/warehouse"
-        />
+        {features.warehouse ? (
+          <Metric
+            label="Склад (SKU)"
+            value={String(fluidSkuCount)}
+            href="/owner/warehouse"
+          />
+        ) : null}
         <Metric label="Рабочий стол" value="→" href="/owner/desk" />
         {owner ? (
           <Metric label="План выручки" value="→" href="/owner/planned" />
         ) : (
           <Metric label="График смен" value="→" href="/owner/schedule" />
         )}
+        {owner ? (
+          <Metric label="Учёт" value="→" href="/owner/accounting" />
+        ) : null}
       </div>
 
       <section className="mt-10">

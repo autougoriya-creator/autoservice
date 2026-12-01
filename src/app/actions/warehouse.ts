@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import type { StockMovementType } from "@prisma/client";
+import { getOrgFeatures } from "@/lib/org-features";
 import { prisma } from "@/lib/prisma";
 import { parseQty } from "@/lib/warehouse";
 import { orgIdOf, requireManagementSession } from "@/lib/tenant";
@@ -24,9 +25,17 @@ function revalidateWarehouse(paths: string[] = []) {
   for (const p of paths) revalidatePath(p);
 }
 
+async function requireWarehouseEnabled(organizationId: string) {
+  const features = await getOrgFeatures(organizationId);
+  if (!features?.warehouse) {
+    throw new Error("Склад выключен в настройках учёта");
+  }
+}
+
 export async function createFluidSku(formData: FormData) {
   const session = await requireManagementSession();
   const organizationId = orgIdOf(session);
+  await requireWarehouseEnabled(organizationId);
   const name = str(formData, "name");
   const unit = str(formData, "unit") || "л";
   const skuCode = optStr(formData, "skuCode");
@@ -69,6 +78,7 @@ export async function createFluidSku(formData: FormData) {
 export async function updateFluidSku(formData: FormData) {
   const session = await requireManagementSession();
   const organizationId = orgIdOf(session);
+  await requireWarehouseEnabled(organizationId);
   const id = str(formData, "id");
   const name = str(formData, "name");
   const unit = str(formData, "unit") || "л";
@@ -93,6 +103,7 @@ export async function updateFluidSku(formData: FormData) {
 export async function deleteFluidSku(formData: FormData) {
   const session = await requireManagementSession();
   const organizationId = orgIdOf(session);
+  await requireWarehouseEnabled(organizationId);
   const id = str(formData, "id");
 
   await prisma.fluidSku.deleteMany({ where: { id, organizationId } });
@@ -148,6 +159,7 @@ async function applyMovement(opts: {
 export async function receiveStock(formData: FormData) {
   const session = await requireManagementSession();
   const organizationId = orgIdOf(session);
+  await requireWarehouseEnabled(organizationId);
   const fluidSkuId = str(formData, "fluidSkuId");
   const qty = parseQty(str(formData, "quantity"));
   const note = optStr(formData, "note");
@@ -172,6 +184,7 @@ export async function receiveStock(formData: FormData) {
 export async function consumeStock(formData: FormData) {
   const session = await requireManagementSession();
   const organizationId = orgIdOf(session);
+  await requireWarehouseEnabled(organizationId);
   const fluidSkuId = str(formData, "fluidSkuId");
   const qty = parseQty(str(formData, "quantity"));
   const note = optStr(formData, "note");
@@ -197,6 +210,7 @@ export async function consumeStock(formData: FormData) {
 export async function inventoryAdjust(formData: FormData) {
   const session = await requireManagementSession();
   const organizationId = orgIdOf(session);
+  await requireWarehouseEnabled(organizationId);
   const fluidSkuId = str(formData, "fluidSkuId");
   const counted = parseQty(str(formData, "countedQuantity"));
   const note = optStr(formData, "note");
@@ -229,6 +243,7 @@ export async function inventoryAdjust(formData: FormData) {
 export async function inventoryAdjustBatch(formData: FormData) {
   const session = await requireManagementSession();
   const organizationId = orgIdOf(session);
+  await requireWarehouseEnabled(organizationId);
   const note = optStr(formData, "note") ?? "Инвентаризация за период";
   const periodLabel = optStr(formData, "periodLabel");
   const fullNote = periodLabel ? `${note} · ${periodLabel}` : note;
@@ -274,6 +289,7 @@ export async function inventoryAdjustBatch(formData: FormData) {
 export async function saveServiceFluidNorm(formData: FormData) {
   const session = await requireManagementSession();
   const organizationId = orgIdOf(session);
+  await requireWarehouseEnabled(organizationId);
   const serviceId = str(formData, "serviceId");
   const fluidSkuId = str(formData, "fluidSkuId");
   const quantityPerUnit = parseQty(str(formData, "quantityPerUnit"));
@@ -309,6 +325,7 @@ export async function saveServiceFluidNorm(formData: FormData) {
 export async function deleteServiceFluidNorm(formData: FormData) {
   const session = await requireManagementSession();
   const organizationId = orgIdOf(session);
+  await requireWarehouseEnabled(organizationId);
   const id = str(formData, "id");
   const serviceId = str(formData, "serviceId");
 

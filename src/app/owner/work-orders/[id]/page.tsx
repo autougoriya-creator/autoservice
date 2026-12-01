@@ -18,6 +18,7 @@ import {
   workOrderNumberLabel,
   workOrderTotal,
 } from "@/lib/work-order";
+import { requireOrgFeatures } from "@/lib/org-features";
 import { orgIdOf, requireStaffSession } from "@/lib/tenant";
 import { ButtonLink, SectionTitle, StatusPill, SubmitButton } from "@/components/ui";
 import {
@@ -33,6 +34,7 @@ export default async function WorkOrderDetailPage({
 }) {
   const session = await requireStaffSession();
   const organizationId = orgIdOf(session);
+  const features = await requireOrgFeatures(organizationId);
   const { id } = await params;
 
   const [workOrder, services] = await Promise.all([
@@ -251,6 +253,7 @@ export default async function WorkOrderDetailPage({
           cashPaidRub={workOrder.cashPaidRub}
           terminalPaidRub={workOrder.terminalPaidRub}
           totalRub={total}
+          warehouseEnabled={features.warehouse}
         />
 
         <FormCard>

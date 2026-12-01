@@ -7,51 +7,64 @@ import {
   subscriptionPhase,
 } from "@/lib/billing";
 import { roleLabel } from "@/lib/format";
+import { featuresFromOrg } from "@/lib/org-features";
 import { prisma } from "@/lib/prisma";
 import { OPS_ROLES } from "@/lib/tenant";
 import { PageFrame } from "@/components/ui";
 import { AppShellNav } from "@/components/shell-nav";
 
-function navForRole(role: string) {
+function navForRole(
+  role: string,
+  opts: { warehouse: boolean; economy: boolean },
+) {
   if (role === "OWNER") {
+    const links = [
+      { href: "/owner", label: "Обзор" },
+      { href: "/owner/desk", label: "Рабочий стол" },
+      { href: "/owner/planned", label: "План выручки" },
+      ...(opts.economy
+        ? [{ href: "/owner/pnl", label: "Экономика" }]
+        : []),
+      { href: "/owner/staff", label: "Персонал" },
+      { href: "/owner/schedule", label: "График" },
+      { href: "/owner/posts", label: "Посты" },
+      { href: "/owner/work-orders", label: "Заказ-наряды" },
+      { href: "/owner/cash", label: "Касса" },
+      ...(opts.warehouse
+        ? [{ href: "/owner/warehouse", label: "Склад" }]
+        : []),
+      { href: "/owner/clients", label: "Клиенты" },
+      { href: "/owner/services", label: "Услуги" },
+      { href: "/owner/bookings", label: "Запись" },
+      { href: "/owner/accounting", label: "Учёт" },
+    ];
     return {
       brandHref: "/owner",
       title: "Кабинет владельца",
-      links: [
-        { href: "/owner", label: "Обзор" },
-        { href: "/owner/desk", label: "Рабочий стол" },
-        { href: "/owner/planned", label: "План выручки" },
-        { href: "/owner/pnl", label: "Экономика" },
-        { href: "/owner/staff", label: "Персонал" },
-        { href: "/owner/schedule", label: "График" },
-        { href: "/owner/posts", label: "Посты" },
-        { href: "/owner/work-orders", label: "Заказ-наряды" },
-        { href: "/owner/cash", label: "Касса" },
-        { href: "/owner/warehouse", label: "Склад" },
-        { href: "/owner/clients", label: "Клиенты" },
-        { href: "/owner/services", label: "Услуги" },
-        { href: "/owner/bookings", label: "Запись" },
-      ],
+      links,
     };
   }
 
   if (role === "ADMIN") {
+    const links = [
+      { href: "/owner", label: "Обзор" },
+      { href: "/owner/my-work", label: "Моя смена" },
+      { href: "/owner/desk", label: "Рабочий стол" },
+      { href: "/owner/schedule", label: "График" },
+      { href: "/owner/posts", label: "Посты" },
+      { href: "/owner/work-orders", label: "Заказ-наряды" },
+      { href: "/owner/cash", label: "Касса" },
+      ...(opts.warehouse
+        ? [{ href: "/owner/warehouse", label: "Склад" }]
+        : []),
+      { href: "/owner/clients", label: "Клиенты" },
+      { href: "/owner/services", label: "Услуги" },
+      { href: "/owner/bookings", label: "Запись" },
+    ];
     return {
       brandHref: "/owner",
       title: "Кабинет администратора",
-      links: [
-        { href: "/owner", label: "Обзор" },
-        { href: "/owner/my-work", label: "Моя смена" },
-        { href: "/owner/desk", label: "Рабочий стол" },
-        { href: "/owner/schedule", label: "График" },
-        { href: "/owner/posts", label: "Посты" },
-        { href: "/owner/work-orders", label: "Заказ-наряды" },
-        { href: "/owner/cash", label: "Касса" },
-        { href: "/owner/warehouse", label: "Склад" },
-        { href: "/owner/clients", label: "Клиенты" },
-        { href: "/owner/services", label: "Услуги" },
-        { href: "/owner/bookings", label: "Запись" },
-      ],
+      links,
     };
   }
 
@@ -74,9 +87,22 @@ export default async function OwnerLayout({
   children: React.ReactNode;
 }) {
   const session = await requireSession(OPS_ROLES);
-  const nav = navForRole(session.membership.role);
   const org = await prisma.organization.findUnique({
     where: { id: session.membership.organization.id },
+  });
+  const features = org
+    ? featuresFromOrg(org)
+    : {
+        staffPayroll: true,
+        clientLoyalty: false,
+        warehouse: true,
+        adminUpsellBonus: true,
+        adminUpsellBonusPercent: 0,
+        clientLoyaltyEarnPercent: 5,
+      };
+  const nav = navForRole(session.membership.role, {
+    warehouse: features.warehouse,
+    economy: features.staffPayroll || features.adminUpsellBonus,
   });
   const phase = org ? subscriptionPhase(org) : null;
   const until = org ? accessUntil(org) : null;

@@ -5,6 +5,7 @@ import {
   deleteServiceFluidNorm,
   saveServiceFluidNorm,
 } from "@/app/actions/warehouse";
+import { requireOrgFeatures } from "@/lib/org-features";
 import { prisma } from "@/lib/prisma";
 import { formatQty } from "@/lib/warehouse";
 import {
@@ -28,8 +29,11 @@ export default async function ServiceEditPage({
 }) {
   const session = await requireStaffSession();
   const organizationId = orgIdOf(session);
+  const features = await requireOrgFeatures(organizationId);
   const { id } = await params;
-  const canManageNorms = MANAGEMENT_ROLES.includes(session.membership.role);
+  const canManageNorms =
+    features.warehouse &&
+    MANAGEMENT_ROLES.includes(session.membership.role);
 
   const [service, fluidSkus, vehicleClasses] = await Promise.all([
     prisma.service.findFirst({

@@ -9,6 +9,7 @@ import {
   workOrderStatusLabel,
   workOrderStatusTone,
 } from "@/lib/format";
+import { requireOrgFeatures } from "@/lib/org-features";
 import {
   workOrderNumberLabel,
   workOrderTotal,
@@ -22,6 +23,7 @@ export default async function ClientCabinetPage({
 }) {
   const session = await requireSession(["CLIENT"]);
   const orgId = session.membership.organization.id;
+  const features = await requireOrgFeatures(orgId);
   const { booked: justBooked } = await searchParams;
 
   const customer = await prisma.customer.findFirst({
@@ -102,6 +104,21 @@ export default async function ClientCabinetPage({
       <div className="mb-4">
         <ButtonLink href="/client/book">Записаться онлайн</ButtonLink>
       </div>
+
+      {features.clientLoyalty && customer ? (
+        <section className="mb-4 rounded-xl border border-[var(--line)] bg-white/85 p-5">
+          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--ink-soft)]">
+            Бонусный баланс
+          </p>
+          <p className="brand-mark mt-2 text-2xl text-[var(--ink)]">
+            {formatRub(customer.bonusBalanceRub)}
+          </p>
+          <p className="mt-1 text-sm text-[var(--ink-soft)]">
+            Начисляется {features.clientLoyaltyEarnPercent}% от суммы закрытых
+            визитов.
+          </p>
+        </section>
+      ) : null}
 
       <div className="grid gap-4 md:grid-cols-2">
         <section className="rounded-xl border border-[var(--line)] bg-white/85 p-6">

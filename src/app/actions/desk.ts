@@ -19,9 +19,14 @@ import { normalizePhone } from "@/lib/phone";
 import { isWithinPostHours } from "@/lib/payroll";
 import { assertPostSlotBookable } from "@/lib/post-booking-gate";
 import { resolveServicePriceRub } from "@/lib/pricing";
+import { accrueClientLoyaltyOnClose } from "@/lib/client-loyalty";
+import { getOrgFeatures } from "@/lib/org-features";
 import { orgIdOf, requireManagementSession } from "@/lib/tenant";
 import { applyNormWriteoff } from "@/lib/warehouse";
-import { canTransitionWorkOrderStatus } from "@/lib/work-order";
+import {
+  canTransitionWorkOrderStatus,
+  workOrderTotal,
+} from "@/lib/work-order";
 
 function postHoursError(
   startsAt: Date,
@@ -478,7 +483,11 @@ export async function updateDeskWorkOrder(input: {
 
     const current = await prisma.workOrder.findFirst({
       where: { id: input.id, organizationId },
-      select: { status: true },
+      select: {
+        status: true,
+        customerId: true,
+        lines: { select: { priceRub: true, quantity: true } },
+      },
     });
     if (!current) {
       return { ok: false, error: "Заказ-наряд не найден" };
@@ -521,14 +530,24 @@ export async function updateDeskWorkOrder(input: {
       return { ok: false, error: "Заказ-наряд не найден" };
     }
     if (closing) {
-      await applyNormWriteoff({
+      const features = await getOrgFeatures(organizationId);
+      if (features?.warehouse) {
+        await applyNormWriteoff({
+          organizationId,
+          workOrderId: input.id,
+          createdById: session.id,
+          note: "Списание по нормам при закрытии ЗН со стола",
+        });
+        revalidatePath("/owner/warehouse");
+        revalidatePath("/owner/warehouse/reconcile");
+      }
+      await accrueClientLoyaltyOnClose({
         organizationId,
-        workOrderId: input.id,
-        createdById: session.id,
-        note: "Списание по нормам при закрытии ЗН со стола",
+        customerId: current.customerId,
+        totalRub: workOrderTotal(current.lines),
       });
-      revalidatePath("/owner/warehouse");
-      revalidatePath("/owner/warehouse/reconcile");
+      revalidatePath("/owner/clients");
+      revalidatePath("/client");
     }
     revalidateDesk();
     return { ok: true };

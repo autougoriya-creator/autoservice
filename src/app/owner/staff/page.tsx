@@ -1,10 +1,10 @@
 import Link from "next/link";
 import {
   createOrgStaffUser,
-  updateAdminUpsellBonusPercent,
   upsertStaffProfile,
 } from "@/app/actions/staff";
 import { prisma } from "@/lib/prisma";
+import { requireOrgFeatures } from "@/lib/org-features";
 import { orgIdOf, requireOwnerSession } from "@/lib/tenant";
 import { payModeLabel } from "@/lib/payroll";
 import { formatRub } from "@/lib/format";
@@ -22,12 +22,9 @@ import {
 export default async function StaffPage() {
   const session = await requireOwnerSession();
   const organizationId = orgIdOf(session);
+  const features = await requireOrgFeatures(organizationId);
 
-  const [org, profiles, staffUsers, assignments] = await Promise.all([
-    prisma.organization.findFirst({
-      where: { id: organizationId },
-      select: { adminUpsellBonusPercent: true },
-    }),
+  const [profiles, staffUsers, assignments] = await Promise.all([
     prisma.staffProfile.findMany({
       where: { organizationId },
       include: { user: true },
@@ -49,15 +46,19 @@ export default async function StaffPage() {
 
   const profiledUserIds = new Set(profiles.map((p) => p.userId));
   const unprofiled = staffUsers.filter((m) => !profiledUserIds.has(m.userId));
-  const bonusPercent = org?.adminUpsellBonusPercent ?? 0;
   const roleByUserId = new Map(staffUsers.map((m) => [m.userId, m.role]));
+  const showPayroll = features.staffPayroll;
 
   return (
     <div className="space-y-10">
       <SectionTitle
         eyebrow="Персонал"
-        title="Сотрудники и оплата"
-        description="Мойщики и слесари — смены на постах в «График»; администратор без поста: оклад + бонус за допродажи из закрытых ЗН за смену."
+        title={showPayroll ? "Сотрудники и оплата" : "Сотрудники"}
+        description={
+          showPayroll
+            ? "Мойщики и слесари — смены на постах в «График». Оплата и бонусы админу — в «Учёт», если модули включены."
+            : "Мойщики и слесари — смены на постах в «График». Учёт зарплаты выключен в настройках учёта."
+        }
       />
 
       <Toolbar>
@@ -68,38 +69,24 @@ export default async function StaffPage() {
           График смен
         </ButtonLink>
         <ButtonLink href="/owner/posts" variant="ghost">
-          Посты и доли
+          Посты
         </ButtonLink>
-        <ButtonLink href="/owner/pnl" variant="ghost">
-          Экономика
+        <ButtonLink href="/owner/accounting" variant="ghost">
+          Учёт
         </ButtonLink>
+        {showPayroll || features.adminUpsellBonus ? (
+          <ButtonLink href="/owner/pnl" variant="ghost">
+            Экономика
+          </ButtonLink>
+        ) : null}
       </Toolbar>
 
-      <FormCard>
-        <h2 className="brand-mark mb-2 text-lg">Бонус администратору за допродажи</h2>
-        <p className="mb-4 text-sm text-[var(--ink-soft)]">
-          Если клиент самозаписался на одну услугу, а заказ-наряд закрыт в смену
-          администратора с дополнительными услугами — админ получает % от суммы
-          этих допродаж к ЗП (не от поста: у администратора поста нет).
-        </p>
-        <form action={updateAdminUpsellBonusPercent} className="flex flex-wrap items-end gap-4">
-          <Field label="% от допродаж" htmlFor="adminUpsellBonusPercent">
-            <TextInput
-              id="adminUpsellBonusPercent"
-              name="adminUpsellBonusPercent"
-              inputMode="numeric"
-              defaultValue={String(bonusPercent)}
-              className="w-28"
-            />
-          </Field>
-          <FormActions>
-            <SubmitButton className="sm:w-auto">Сохранить %</SubmitButton>
-          </FormActions>
-        </form>
-      </FormCard>
-
       <DataTable
-        headers={["Сотрудник", "Должность", "Оплата", "Посты (из графика)", ""]}
+        headers={
+          showPayroll
+            ? ["Сотрудник", "Должность", "Оплата", "Посты (из графика)", ""]
+            : ["Сотрудник", "Должность", "Посты (из графика)", ""]
+        }
       >
         {profiles.map((p) => {
           const isAdminProfile = roleByUserId.get(p.userId) === "ADMIN";
@@ -113,23 +100,29 @@ export default async function StaffPage() {
                 <p className="text-xs text-[var(--ink-soft)]">{p.user.email}</p>
               </td>
               <td className="px-4 py-3 text-[var(--ink-soft)]">{p.title}</td>
-              <td className="px-4 py-3">
-                <StatusPill tone={p.payMode === "SALARY" ? "warn" : "ok"}>
-                  {payModeLabel(p.payMode)}
-                </StatusPill>
-                <p className="mt-1 text-xs text-[var(--ink-soft)]">
-                  {p.payMode === "SALARY"
-                    ? formatRub(p.salaryRub) + " / мес"
-                    : `${p.dealPercent}% от доли поста`}
-                </p>
-              </td>
+              {showPayroll ? (
+                <td className="px-4 py-3">
+                  <StatusPill tone={p.payMode === "SALARY" ? "warn" : "ok"}>
+                    {payModeLabel(p.payMode)}
+                  </StatusPill>
+                  <p className="mt-1 text-xs text-[var(--ink-soft)]">
+                    {p.payMode === "SALARY"
+                      ? formatRub(p.salaryRub) + " / мес"
+                      : `${p.dealPercent}% от доли поста`}
+                  </p>
+                </td>
+              ) : null}
               <td className="px-4 py-3 text-[var(--ink-soft)]">
                 {isAdminProfile
                   ? "без поста"
                   : myAssignments.length === 0
                     ? "—"
                     : myAssignments
-                        .map((a) => `${a.post.name} (${a.sharePercent}%)`)
+                        .map((a) =>
+                          showPayroll
+                            ? `${a.post.name} (${a.sharePercent}%)`
+                            : a.post.name,
+                        )
                         .join(", ")}
               </td>
               <td className="px-4 py-3 text-right">
@@ -197,12 +190,16 @@ export default async function StaffPage() {
               placeholder="Мойщик / Слесарь"
             />
           </Field>
-          <Field label="Режим оплаты" htmlFor="new-staff-pay">
-            <TextSelect id="new-staff-pay" name="payMode" defaultValue="DEAL">
-              <option value="DEAL">Сделка — %</option>
-              <option value="SALARY">Оклад</option>
-            </TextSelect>
-          </Field>
+          {showPayroll ? (
+            <Field label="Режим оплаты" htmlFor="new-staff-pay">
+              <TextSelect id="new-staff-pay" name="payMode" defaultValue="DEAL">
+                <option value="DEAL">Сделка — %</option>
+                <option value="SALARY">Оклад</option>
+              </TextSelect>
+            </Field>
+          ) : (
+            <input type="hidden" name="payMode" value="DEAL" />
+          )}
           <div className="md:col-span-2">
             <FormActions>
               <SubmitButton className="sm:w-auto">
@@ -223,7 +220,7 @@ export default async function StaffPage() {
           >
             графике работы
           </Link>
-          . Доли % — в карточках постов.
+          {showPayroll ? ". Доли % — в карточках постов." : "."}
         </p>
         <form action={upsertStaffProfile} className="space-y-4">
           <Field label="Пользователь (сотрудник или админ)" htmlFor="userId">
@@ -246,30 +243,40 @@ export default async function StaffPage() {
               placeholder="Мойщик / Слесарь"
             />
           </Field>
-          <Field label="Режим оплаты" htmlFor="payMode">
-            <TextSelect id="payMode" name="payMode" defaultValue="DEAL">
-              <option value="DEAL">Сделка — % от заказ-наряда</option>
-              <option value="SALARY">Оклад — фиксированная ЗП</option>
-            </TextSelect>
-          </Field>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="% сделки" htmlFor="dealPercent">
-              <TextInput
-                id="dealPercent"
-                name="dealPercent"
-                inputMode="numeric"
-                defaultValue="30"
-              />
-            </Field>
-            <Field label="Оклад, ₽/мес" htmlFor="salaryRub">
-              <TextInput
-                id="salaryRub"
-                name="salaryRub"
-                inputMode="numeric"
-                defaultValue="0"
-              />
-            </Field>
-          </div>
+          {showPayroll ? (
+            <>
+              <Field label="Режим оплаты" htmlFor="payMode">
+                <TextSelect id="payMode" name="payMode" defaultValue="DEAL">
+                  <option value="DEAL">Сделка — % от заказ-наряда</option>
+                  <option value="SALARY">Оклад — фиксированная ЗП</option>
+                </TextSelect>
+              </Field>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Field label="% сделки" htmlFor="dealPercent">
+                  <TextInput
+                    id="dealPercent"
+                    name="dealPercent"
+                    inputMode="numeric"
+                    defaultValue="30"
+                  />
+                </Field>
+                <Field label="Оклад, ₽/мес" htmlFor="salaryRub">
+                  <TextInput
+                    id="salaryRub"
+                    name="salaryRub"
+                    inputMode="numeric"
+                    defaultValue="0"
+                  />
+                </Field>
+              </div>
+            </>
+          ) : (
+            <>
+              <input type="hidden" name="payMode" value="DEAL" />
+              <input type="hidden" name="dealPercent" value="30" />
+              <input type="hidden" name="salaryRub" value="0" />
+            </>
+          )}
           <FormActions>
             <SubmitButton className="sm:w-auto">Сохранить профиль</SubmitButton>
           </FormActions>
