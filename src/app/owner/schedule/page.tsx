@@ -80,7 +80,10 @@ export default async function SchedulePage({
   }));
 
   const boardTiles: ScheduleShiftTile[] = monthShifts
-    .filter((s): s is typeof s & { postId: string } => Boolean(s.postId))
+    .filter(
+      (s): s is typeof s & { postId: string } =>
+        Boolean(s.postId) && Boolean(s.staffProfile?.user),
+    )
     .map((s) => ({
       id: s.id,
       staffProfileId: s.staffProfileId,
@@ -101,6 +104,20 @@ export default async function SchedulePage({
         description="Месячная доска постов и заполнение графика работы. Мойщики/слесари — с постом; администратор — смена без поста."
       />
 
+      {boardPosts.length === 0 ? (
+        <p className="rounded-xl border border-dashed border-[var(--line)] bg-white/70 px-4 py-6 text-sm text-[var(--ink-soft)]">
+          Сначала добавьте хотя бы один пост в разделе «Посты» — иначе назначать
+          смены некуда.
+        </p>
+      ) : null}
+
+      {boardStaff.length === 0 ? (
+        <p className="rounded-xl border border-dashed border-[var(--line)] bg-white/70 px-4 py-6 text-sm text-[var(--ink-soft)]">
+          Нет сотрудников с профилем мойщика/слесаря. Создайте сотрудника в
+          «Персонал» (не администратора) — иначе на доске некого ставить.
+        </p>
+      ) : null}
+
       <ScheduleMonthBoard
         monthParam={monthParam}
         posts={boardPosts}
@@ -109,16 +126,18 @@ export default async function SchedulePage({
         canEditStaff={canEditStaff}
       />
 
-      <ScheduleFillForm
-        posts={posts.map((p) => ({
-          id: p.id,
-          name: p.name,
-          hoursLabel: formatPostHours(p.workStartHour, p.workEndHour),
-        }))}
-        staff={boardStaff}
-        defaultFromDate={toDateInputValue(periodFrom)}
-        defaultToDate={toDateInputValue(periodTo)}
-      />
+      {boardPosts.length > 0 && boardStaff.length > 0 ? (
+        <ScheduleFillForm
+          posts={posts.map((p) => ({
+            id: p.id,
+            name: p.name,
+            hoursLabel: formatPostHours(p.workStartHour, p.workEndHour),
+          }))}
+          staff={boardStaff}
+          defaultFromDate={toDateInputValue(periodFrom)}
+          defaultToDate={toDateInputValue(periodTo)}
+        />
+      ) : null}
     </div>
   );
 }
