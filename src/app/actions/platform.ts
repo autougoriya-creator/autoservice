@@ -11,6 +11,7 @@ import {
   type BillingPlan,
 } from "@/lib/billing";
 import { hashPassword } from "@/lib/password";
+import { seedWashStarter } from "@/lib/org-starter";
 import { isValidWashSlug, normalizeWashSlug } from "@/lib/slug";
 import { prisma } from "@/lib/prisma";
 
@@ -99,7 +100,8 @@ export async function createWashOrganization(
         },
       });
 
-      // Пустой контур: без постов/прайса/клиентов — владелец заводит сам.
+      // Каркас: пост + классы + базовый прайс. Staff/клиентов/записи — владелец.
+      await seedWashStarter(tx, org.id);
     });
 
     redirect(`/platform?created=${encodeURIComponent(slug)}`);

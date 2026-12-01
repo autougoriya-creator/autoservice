@@ -12,6 +12,7 @@ import {
   workOrderNumberLabel,
   workOrderTotal,
 } from "@/lib/work-order";
+import { getWashSetupStatus } from "@/lib/org-starter";
 import { OPS_ROLES, isOwner, isStaff } from "@/lib/tenant";
 import { SectionTitle, StatusPill } from "@/components/ui";
 
@@ -29,6 +30,7 @@ export default async function OwnerDashboardPage() {
     openWorkOrders,
     fluidSkuCount,
     recentWorkOrders,
+    setup,
   ] = await Promise.all([
     prisma.customer.count({ where: { organizationId: orgId } }),
     prisma.service.count({ where: { organizationId: orgId, isActive: true } }),
@@ -49,7 +51,32 @@ export default async function OwnerDashboardPage() {
       orderBy: { createdAt: "desc" },
       take: 5,
     }),
+    getWashSetupStatus(prisma, orgId),
   ]);
+
+  const setupSteps = [
+    {
+      done: setup.posts > 0,
+      href: "/owner/posts",
+      label: "Пост и окно записи",
+    },
+    {
+      done: setup.services > 0,
+      href: "/owner/services",
+      label: "Услуги в прайсе",
+    },
+    {
+      done: setup.staffFloor > 0,
+      href: "/owner/staff",
+      label: "Сотрудник (мойщик/слесарь)",
+    },
+    {
+      done: setup.shiftsAhead > 0,
+      href: "/owner/schedule",
+      label: "Смены в графике",
+    },
+  ];
+  const setupIncomplete = setupSteps.some((s) => !s.done);
 
   return (
     <div>
@@ -58,6 +85,45 @@ export default async function OwnerDashboardPage() {
         title="Обзор точки"
         description={`Добро пожаловать, ${session.name}. Справочники, заказ-наряды и текущая загрузка.`}
       />
+
+      {owner && setupIncomplete ? (
+        <div className="mb-8 rounded-xl border border-[var(--line)] bg-white/85 p-5">
+          <h2 className="brand-mark text-lg text-[var(--ink)]">
+            Запуск точки
+          </h2>
+          <p className="mt-1 text-sm text-[var(--ink-soft)]">
+            Demo наполнен заранее; боевая мойка собирается по шагам. Без
+            персонала и смен клиент не запишется на пост.
+          </p>
+          <ol className="mt-4 space-y-2">
+            {setupSteps.map((step, i) => (
+              <li key={step.href} className="flex items-center gap-3 text-sm">
+                <span
+                  className={`inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
+                    step.done
+                      ? "bg-[var(--teal-soft)] text-[var(--teal)]"
+                      : "bg-[var(--paper)] text-[var(--ink-soft)]"
+                  }`}
+                >
+                  {step.done ? "✓" : i + 1}
+                </span>
+                {step.done ? (
+                  <span className="text-[var(--ink-soft)] line-through">
+                    {step.label}
+                  </span>
+                ) : (
+                  <Link
+                    href={step.href}
+                    className="font-semibold text-[var(--accent)]"
+                  >
+                    {step.label} →
+                  </Link>
+                )}
+              </li>
+            ))}
+          </ol>
+        </div>
+      ) : null}
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
         <Metric label="Клиенты" value={String(customersCount)} href="/owner/clients" />
