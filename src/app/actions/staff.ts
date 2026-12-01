@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
+import { hashPassword } from "@/lib/password";
 import { equalSharePercents } from "@/lib/payroll";
 import {
   MAX_BULK_PERIOD_DAYS,
@@ -50,6 +51,59 @@ export async function updateAdminUpsellBonusPercent(formData: FormData) {
   revalidatePath("/owner/staff");
   revalidatePath("/owner/pnl");
   revalidatePath("/owner/my-work");
+  redirect("/owner/staff");
+}
+
+/** OWNER: создать сотрудника (User + STAFF/ADMIN + StaffProfile) с паролем. */
+export async function createOrgStaffUser(formData: FormData) {
+  const session = await requireOwnerSession();
+  const organizationId = orgIdOf(session);
+
+  const name = str(formData, "name");
+  const email = str(formData, "email").toLowerCase();
+  const password = str(formData, "password");
+  const role = str(formData, "role") === "ADMIN" ? "ADMIN" : "STAFF";
+  const title =
+    str(formData, "title") || (role === "ADMIN" ? "Администратор" : "Мойщик");
+  const payMode = str(formData, "payMode") === "SALARY" ? "SALARY" : "DEAL";
+  const dealPercent = Math.max(
+    0,
+    Math.min(100, intOr(formData, "dealPercent", 30)),
+  );
+  const salaryRub = Math.max(0, intOr(formData, "salaryRub", 0));
+
+  if (name.length < 2) throw new Error("Укажите имя");
+  if (!email.includes("@")) throw new Error("Укажите email для входа");
+  if (password.length < 8) throw new Error("Пароль не короче 8 символов");
+
+  const emailTaken = await prisma.user.findUnique({ where: { email } });
+  if (emailTaken) throw new Error(`Email «${email}» уже занят`);
+
+  const passwordHash = hashPassword(password);
+
+  await prisma.$transaction(async (tx) => {
+    const user = await tx.user.create({
+      data: { email, name, passwordHash },
+    });
+    await tx.membership.create({
+      data: { organizationId, userId: user.id, role },
+    });
+    await tx.staffProfile.create({
+      data: {
+        organizationId,
+        userId: user.id,
+        title,
+        payMode: role === "ADMIN" ? "SALARY" : payMode,
+        dealPercent: role === "ADMIN" ? 0 : dealPercent,
+        salaryRub,
+        isActive: true,
+      },
+    });
+  });
+
+  revalidatePath("/owner/staff");
+  revalidatePath("/owner/schedule");
+  revalidatePath("/owner");
   redirect("/owner/staff");
 }
 

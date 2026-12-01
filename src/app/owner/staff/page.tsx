@@ -1,5 +1,6 @@
 import Link from "next/link";
 import {
+  createOrgStaffUser,
   updateAdminUpsellBonusPercent,
   upsertStaffProfile,
 } from "@/app/actions/staff";
@@ -143,6 +144,74 @@ export default async function StaffPage() {
           );
         })}
       </DataTable>
+
+      <FormCard>
+        <h2 className="brand-mark mb-2 text-lg">Новый сотрудник</h2>
+        <p className="mb-4 text-sm text-[var(--ink-soft)]">
+          Создаёт вход (email + пароль) и профиль для графика. Смены — в
+          «График».
+        </p>
+        <form
+          action={createOrgStaffUser}
+          className="grid gap-4 md:grid-cols-2"
+        >
+          <Field label="Имя" htmlFor="new-staff-name">
+            <TextInput
+              id="new-staff-name"
+              name="name"
+              required
+              placeholder="Сергей Мойщиков"
+            />
+          </Field>
+          <Field label="Email (логин)" htmlFor="new-staff-email">
+            <TextInput
+              id="new-staff-email"
+              name="email"
+              type="email"
+              required
+              placeholder="washer@sever.local"
+              autoComplete="off"
+            />
+          </Field>
+          <Field label="Пароль" htmlFor="new-staff-password">
+            <TextInput
+              id="new-staff-password"
+              name="password"
+              type="password"
+              required
+              minLength={8}
+              autoComplete="new-password"
+            />
+          </Field>
+          <Field label="Роль" htmlFor="new-staff-role">
+            <TextSelect id="new-staff-role" name="role" defaultValue="STAFF">
+              <option value="STAFF">Сотрудник (посты / смены)</option>
+              <option value="ADMIN">Администратор (без поста)</option>
+            </TextSelect>
+          </Field>
+          <Field label="Должность" htmlFor="new-staff-title">
+            <TextInput
+              id="new-staff-title"
+              name="title"
+              defaultValue="Мойщик"
+              placeholder="Мойщик / Слесарь"
+            />
+          </Field>
+          <Field label="Режим оплаты" htmlFor="new-staff-pay">
+            <TextSelect id="new-staff-pay" name="payMode" defaultValue="DEAL">
+              <option value="DEAL">Сделка — %</option>
+              <option value="SALARY">Оклад</option>
+            </TextSelect>
+          </Field>
+          <div className="md:col-span-2">
+            <FormActions>
+              <SubmitButton className="sm:w-auto">
+                Создать сотрудника
+              </SubmitButton>
+            </FormActions>
+          </div>
+        </form>
+      </FormCard>
 
       <FormCard className="max-w-xl">
         <h2 className="brand-mark mb-4 text-lg">Профиль сотрудника</h2>

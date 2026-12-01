@@ -4,22 +4,13 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { unstable_rethrow } from "next/navigation";
 import type { Role } from "@prisma/client";
-import {
-  AUTH_COOKIE,
-  DEMO_LOGIN_ACCOUNTS,
-  PLATFORM_ADMIN_EMAIL,
-  homeForRole,
-} from "@/lib/auth";
+import { AUTH_COOKIE, homeForRole } from "@/lib/auth";
 import { resolveClientOrganization } from "@/lib/client-org";
 import { phoneKey } from "@/lib/phone";
 import { verifyPassword } from "@/lib/password";
 import { prisma } from "@/lib/prisma";
 
 export type LoginState = { error: string | null };
-
-const LOGIN_EMAILS: ReadonlySet<string> = new Set(
-  DEMO_LOGIN_ACCOUNTS.map((a) => a.email),
-);
 
 const STAFF_ROLES: ReadonlySet<Role> = new Set([
   "PLATFORM_ADMIN",
@@ -114,10 +105,7 @@ export async function loginWithPassword(
       return { error: "Неверный логин или пароль." };
     }
 
-    if (!LOGIN_EMAILS.has(user.email) && user.email !== PLATFORM_ADMIN_EMAIL) {
-      return { error: "Неверный логин или пароль." };
-    }
-
+    // Боевые OWNER/STAFF создаются в /platform и /owner/staff — не только demo@local.
     if (!verifyPassword(password, user.passwordHash)) {
       return { error: "Неверный логин или пароль." };
     }
