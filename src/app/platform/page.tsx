@@ -66,13 +66,14 @@ export default async function PlatformHomePage({
               <th className="px-4 py-3">До</th>
               <th className="px-4 py-3">Ссылка</th>
               <th className="px-4 py-3">Оплата</th>
+              <th className="px-4 py-3">Карточка</th>
             </tr>
           </thead>
           <tbody>
             {washes.length === 0 ? (
               <tr>
                 <td
-                  colSpan={6}
+                  colSpan={7}
                   className="px-4 py-8 text-center text-[var(--ink-soft)]"
                 >
                   Пока нет моек.{" "}
@@ -93,7 +94,12 @@ export default async function PlatformHomePage({
                     className="border-b border-[var(--line)] last:border-0"
                   >
                     <td className="px-4 py-3 font-medium text-[var(--ink)]">
-                      {w.name}
+                      <Link
+                        href={`/platform/${w.id}`}
+                        className="text-[var(--accent)] hover:underline"
+                      >
+                        {w.name}
+                      </Link>
                     </td>
                     <td className="px-4 py-3 font-mono text-xs">{w.slug}</td>
                     <td className="px-4 py-3">
@@ -128,6 +134,14 @@ export default async function PlatformHomePage({
                       ) : (
                         <PlatformMarkPaidForm orgId={w.id} orgName={w.name} />
                       )}
+                    </td>
+                    <td className="px-4 py-3">
+                      <Link
+                        href={`/platform/${w.id}`}
+                        className="font-semibold text-[var(--accent)]"
+                      >
+                        Открыть
+                      </Link>
                     </td>
                   </tr>
                 );

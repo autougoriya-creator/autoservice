@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { unstable_rethrow } from "next/navigation";
 import { revalidatePath } from "next/cache";
-import { requireSession } from "@/lib/auth";
+import { PLATFORM_ORG_SLUG, requireSession } from "@/lib/auth";
 import {
   addMonths,
   BILLING_PLAN_MONTHS,
@@ -153,7 +153,7 @@ export async function markWashPaid(
       },
     });
 
-    revalidatePath("/platform");
+    revalidateWash(org.id);
     return {
       error: null,
       ok: `${org.name}: оплачено до ${paidUntil.toLocaleDateString("ru-RU")} (${plan})`,
@@ -162,5 +162,136 @@ export async function markWashPaid(
     unstable_rethrow(error);
     console.error("markWashPaid", error);
     return { error: "Не удалось отметить оплату." };
+  }
+}
+
+async function loadWash(orgId: string) {
+  if (!orgId) return null;
+  const org = await prisma.organization.findUnique({ where: { id: orgId } });
+  if (!org || org.slug === PLATFORM_ORG_SLUG) return null;
+  return org;
+}
+
+async function loadWashOwner(orgId: string, userId: string) {
+  if (!userId) return null;
+  return prisma.membership.findFirst({
+    where: { organizationId: orgId, userId, role: "OWNER" },
+    include: { user: true },
+  });
+}
+
+function revalidateWash(orgId: string) {
+  revalidatePath("/platform");
+  revalidatePath(`/platform/${orgId}`);
+}
+
+export async function updateWashOwnerName(
+  _prev: PlatformState,
+  formData: FormData,
+): Promise<PlatformState> {
+  try {
+    await requireSession(["PLATFORM_ADMIN"]);
+    const orgId = String(formData.get("orgId") ?? "");
+    const userId = String(formData.get("userId") ?? "");
+    const name = String(formData.get("name") ?? "").trim();
+    if (name.length < 2) return { error: "Имя не короче 2 символов." };
+
+    const org = await loadWash(orgId);
+    const owner = org ? await loadWashOwner(org.id, userId) : null;
+    if (!org || !owner) return { error: "Владелец не найден." };
+
+    await prisma.user.update({ where: { id: owner.userId }, data: { name } });
+    revalidateWash(org.id);
+    return { error: null, ok: "Имя владельца обновлено." };
+  } catch (error) {
+    unstable_rethrow(error);
+    console.error("updateWashOwnerName", error);
+    return { error: "Не удалось сменить имя." };
+  }
+}
+
+export async function setWashOwnerPassword(
+  _prev: PlatformState,
+  formData: FormData,
+): Promise<PlatformState> {
+  try {
+    await requireSession(["PLATFORM_ADMIN"]);
+    const orgId = String(formData.get("orgId") ?? "");
+    const userId = String(formData.get("userId") ?? "");
+    const password = String(formData.get("password") ?? "");
+    if (password.length < 8) {
+      return { error: "Пароль не короче 8 символов." };
+    }
+
+    const org = await loadWash(orgId);
+    const owner = org ? await loadWashOwner(org.id, userId) : null;
+    if (!org || !owner) return { error: "Владелец не найден." };
+
+    await prisma.user.update({
+      where: { id: owner.userId },
+      data: { passwordHash: hashPassword(password) },
+    });
+    revalidateWash(org.id);
+    return {
+      error: null,
+      ok: `Новый пароль задан для ${owner.user.email}. Передайте его владельцу.`,
+    };
+  } catch (error) {
+    unstable_rethrow(error);
+    console.error("setWashOwnerPassword", error);
+    return { error: "Не удалось задать пароль." };
+  }
+}
+
+/** mode=set: N дней от сегодня; mode=extend: +N дней к текущему концу trial (или от сегодня). */
+export async function setWashTrial(
+  _prev: PlatformState,
+  formData: FormData,
+): Promise<PlatformState> {
+  try {
+    await requireSession(["PLATFORM_ADMIN"]);
+    const orgId = String(formData.get("orgId") ?? "");
+    const choice = String(formData.get("trial") ?? "");
+    const [mode, daysRaw] = choice.split(":");
+    const days = Number(daysRaw);
+    if (
+      (mode !== "set" && mode !== "extend") ||
+      !Number.isInteger(days) ||
+      days < 1 ||
+      days > 365
+    ) {
+      return { error: "Выберите вариант пробного периода." };
+    }
+
+    const org = await loadWash(orgId);
+    if (!org) return { error: "Мойка не найдена." };
+    if (org.slug === "demo") {
+      return { error: "У витрины demo пробный период не задаётся." };
+    }
+
+    const now = new Date();
+    const base =
+      mode === "extend" &&
+      org.trialEndsAt &&
+      org.trialEndsAt.getTime() > now.getTime()
+        ? org.trialEndsAt
+        : now;
+    const trialEndsAt = new Date(base);
+    trialEndsAt.setDate(trialEndsAt.getDate() + days);
+    trialEndsAt.setHours(23, 59, 59, 999);
+
+    await prisma.organization.update({
+      where: { id: org.id },
+      data: { trialEndsAt },
+    });
+    revalidateWash(org.id);
+    return {
+      error: null,
+      ok: `Пробный период до ${trialEndsAt.toLocaleDateString("ru-RU")}.`,
+    };
+  } catch (error) {
+    unstable_rethrow(error);
+    console.error("setWashTrial", error);
+    return { error: "Не удалось изменить пробный период." };
   }
 }
