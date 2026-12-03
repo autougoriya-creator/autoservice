@@ -116,26 +116,20 @@ export default async function PlatformWashCardPage({
           </dl>
         </section>
 
-        <section className="space-y-5 rounded-lg border border-[var(--line)] bg-white/80 p-5">
-          <h2 className="text-sm font-semibold uppercase tracking-[0.12em] text-[var(--ink-soft)]">
-            Подписка
-          </h2>
-          {wash.slug === "demo" ? (
-            <p className="text-sm text-[var(--ink-soft)]">
-              Витрина demo: подписка не ограничивается.
-            </p>
-          ) : (
-            <>
-              <TrialForm orgId={wash.id} />
-              <div>
-                <p className="mb-2 text-xs font-semibold text-[var(--ink-soft)]">
-                  Отметить оплату
-                </p>
-                <PlatformMarkPaidForm orgId={wash.id} orgName={wash.name} />
-              </div>
-            </>
-          )}
-        </section>
+        {wash.slug !== "demo" ? (
+          <section className="space-y-5 rounded-lg border border-[var(--line)] bg-white/80 p-5">
+            <h2 className="text-sm font-semibold uppercase tracking-[0.12em] text-[var(--ink-soft)]">
+              Подписка
+            </h2>
+            <TrialForm orgId={wash.id} />
+            <div>
+              <p className="mb-2 text-xs font-semibold text-[var(--ink-soft)]">
+                Отметить оплату
+              </p>
+              <PlatformMarkPaidForm orgId={wash.id} orgName={wash.name} />
+            </div>
+          </section>
+        ) : null}
       </div>
 
       <section className="space-y-5 rounded-lg border border-[var(--line)] bg-white/80 p-5">

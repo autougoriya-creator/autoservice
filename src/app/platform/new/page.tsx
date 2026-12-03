@@ -27,10 +27,6 @@ export default function PlatformNewWashPage() {
         <h1 className="brand-mark mt-2 text-3xl text-[var(--ink)]">
           Новая мойка
         </h1>
-        <p className="mt-2 text-sm text-[var(--ink-soft)]">
-          После demo: компания + slug + пробный период. Потом в списке моек —
-          кнопка «Оплата» (месяц / полгода / год).
-        </p>
       </div>
 
       <form

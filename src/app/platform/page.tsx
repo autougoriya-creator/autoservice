@@ -32,10 +32,6 @@ export default async function PlatformHomePage({
             Платформа
           </p>
           <h1 className="brand-mark mt-2 text-3xl text-[var(--ink)]">Мойки</h1>
-          <p className="mt-2 max-w-xl text-sm text-[var(--ink-soft)]">
-            Показал demo → завёл компанию со slug и пробным периодом → клиент
-            пробует → отмечаешь оплату (месяц / полгода / год).
-          </p>
         </div>
         <ButtonLink href="/platform/new">Новая мойка</ButtonLink>
       </div>
@@ -45,14 +41,13 @@ export default async function PlatformHomePage({
           role="status"
           className="rounded-md border border-[var(--line)] bg-[var(--teal-soft)]/50 px-4 py-3 text-sm text-[var(--ink)]"
         >
-          Мойка «{params.created}» создана. Клиенты:{" "}
+          Мойка «{params.created}» создана:{" "}
           <a
             className="font-semibold text-[var(--accent)]"
             href={`https://${params.created}.washcore.ru`}
           >
             {params.created}.washcore.ru
           </a>
-          . Владелец входит на washcore.ru → «Войти».
         </p>
       ) : null}
 
