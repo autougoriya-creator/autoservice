@@ -15,6 +15,7 @@ import {
 import { getWashSetupStatus } from "@/lib/org-starter";
 import { requireOrgFeatures } from "@/lib/org-features";
 import { OPS_ROLES, isOwner, isStaff } from "@/lib/tenant";
+import { OwnerSetupChecklist } from "@/components/owner-setup-checklist";
 import { SectionTitle, StatusPill } from "@/components/ui";
 
 export default async function OwnerDashboardPage() {
@@ -78,7 +79,6 @@ export default async function OwnerDashboardPage() {
       label: "Смены в графике",
     },
   ];
-  const setupIncomplete = setupSteps.some((s) => !s.done);
 
   return (
     <div>
@@ -88,43 +88,11 @@ export default async function OwnerDashboardPage() {
         description={`Добро пожаловать, ${session.name}. Справочники, заказ-наряды и текущая загрузка.`}
       />
 
-      {owner && setupIncomplete ? (
-        <div className="mb-8 rounded-xl border border-[var(--line)] bg-white/85 p-5">
-          <h2 className="brand-mark text-lg text-[var(--ink)]">
-            Запуск точки
-          </h2>
-          <p className="mt-1 text-sm text-[var(--ink-soft)]">
-            Demo наполнен заранее; боевая мойка собирается по шагам. Без
-            персонала и смен клиент не запишется на пост.
-          </p>
-          <ol className="mt-4 space-y-2">
-            {setupSteps.map((step, i) => (
-              <li key={step.href} className="flex items-center gap-3 text-sm">
-                <span
-                  className={`inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
-                    step.done
-                      ? "bg-[var(--teal-soft)] text-[var(--teal)]"
-                      : "bg-[var(--paper)] text-[var(--ink-soft)]"
-                  }`}
-                >
-                  {step.done ? "✓" : i + 1}
-                </span>
-                {step.done ? (
-                  <span className="text-[var(--ink-soft)] line-through">
-                    {step.label}
-                  </span>
-                ) : (
-                  <Link
-                    href={step.href}
-                    className="font-semibold text-[var(--accent)]"
-                  >
-                    {step.label} →
-                  </Link>
-                )}
-              </li>
-            ))}
-          </ol>
-        </div>
+      {owner ? (
+        <OwnerSetupChecklist
+          steps={setupSteps}
+          storageKey={`washcore:setup-hidden:${orgId}:${session.id}`}
+        />
       ) : null}
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">

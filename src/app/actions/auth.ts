@@ -54,7 +54,7 @@ export async function loginWithPassword(
         if (archived) return { error: WASH_UNAVAILABLE };
         return {
           error:
-            "Откройте ссылку своей мойки (например demo.washcore.ru), чтобы войти.",
+            "Откройте ссылку своей мойки, чтобы войти.",
         };
       }
 
