@@ -12,6 +12,8 @@ import { prisma } from "@/lib/prisma";
 
 export type LoginState = { error: string | null };
 
+const WASH_UNAVAILABLE = "Мойка недоступна.";
+
 const STAFF_ROLES: ReadonlySet<Role> = new Set([
   "PLATFORM_ADMIN",
   "OWNER",
@@ -42,6 +44,14 @@ export async function loginWithPassword(
       const orgSlug = String(formData.get("org") ?? "") || null;
       const org = await resolveClientOrganization(orgSlug);
       if (!org) {
+        const requested = orgSlug?.trim().toLowerCase();
+        const archived = requested
+          ? await prisma.organization.findFirst({
+              where: { slug: requested, archivedAt: { not: null } },
+              select: { id: true },
+            })
+          : null;
+        if (archived) return { error: WASH_UNAVAILABLE };
         return {
           error:
             "Откройте ссылку своей мойки (например demo.washcore.ru), чтобы войти.",
@@ -97,7 +107,10 @@ export async function loginWithPassword(
     const user = await prisma.user.findUnique({
       where: { email },
       include: {
-        memberships: { orderBy: { createdAt: "asc" } },
+        memberships: {
+          include: { organization: { select: { archivedAt: true } } },
+          orderBy: { createdAt: "asc" },
+        },
       },
     });
 
@@ -110,9 +123,15 @@ export async function loginWithPassword(
       return { error: "Неверный логин или пароль." };
     }
 
+    const active = user.memberships.filter(
+      (m) => m.organization.archivedAt == null,
+    );
+    if (active.length === 0) {
+      return { error: WASH_UNAVAILABLE };
+    }
+
     const role =
-      user.memberships.find((m) => m.role === "PLATFORM_ADMIN")?.role ??
-      user.memberships[0].role;
+      active.find((m) => m.role === "PLATFORM_ADMIN")?.role ?? active[0].role;
 
     if (audience === "staff" && !STAFF_ROLES.has(role)) {
       return {

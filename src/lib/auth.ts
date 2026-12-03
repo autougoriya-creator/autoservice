@@ -36,12 +36,17 @@ export async function getSession(): Promise<SessionUser | null> {
     },
   });
 
-  if (!user || user.memberships.length === 0) return null;
+  if (!user) return null;
+
+  // Мойки в архиве недоступны ни владельцу, ни сотрудникам, ни клиентам.
+  const memberships = user.memberships.filter(
+    (m) => m.organization.archivedAt == null,
+  );
+  if (memberships.length === 0) return null;
 
   // Админ платформы может иметь только служебную membership — берём её приоритетно.
   const membership =
-    user.memberships.find((m) => m.role === "PLATFORM_ADMIN") ??
-    user.memberships[0];
+    memberships.find((m) => m.role === "PLATFORM_ADMIN") ?? memberships[0];
   return {
     id: user.id,
     email: user.email,

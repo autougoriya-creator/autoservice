@@ -13,6 +13,13 @@ import {
 import { hashPassword } from "@/lib/password";
 import { seedWashStarter } from "@/lib/org-starter";
 import { isValidWashSlug, normalizeWashSlug } from "@/lib/slug";
+import {
+  PROTECTED_WASH_SLUGS,
+  archiveDeleteAfter,
+  canDeleteArchived,
+  deleteOrganizationCascade,
+  deleteOrphanUsers,
+} from "@/lib/org-archive";
 import { prisma } from "@/lib/prisma";
 
 export type PlatformState = { error: string | null; ok?: string | null };
@@ -136,6 +143,9 @@ export async function markWashPaid(
     const org = await prisma.organization.findUnique({ where: { id: orgId } });
     if (!org || org.slug === "_platform") {
       return { error: "Мойка не найдена." };
+    }
+    if (org.archivedAt) {
+      return { error: "Мойка в архиве — сначала верните её из архива." };
     }
 
     const now = new Date();
@@ -268,6 +278,9 @@ export async function setWashTrial(
     if (org.slug === "demo") {
       return { error: "У витрины demo пробный период не задаётся." };
     }
+    if (org.archivedAt) {
+      return { error: "Мойка в архиве — сначала верните её из архива." };
+    }
 
     const now = new Date();
     const base =
@@ -294,4 +307,93 @@ export async function setWashTrial(
     console.error("setWashTrial", error);
     return { error: "Не удалось изменить пробный период." };
   }
+}
+
+export async function archiveWash(
+  _prev: PlatformState,
+  formData: FormData,
+): Promise<PlatformState> {
+  try {
+    await requireSession(["PLATFORM_ADMIN"]);
+    const org = await loadWash(String(formData.get("orgId") ?? ""));
+    if (!org) return { error: "Мойка не найдена." };
+    if (PROTECTED_WASH_SLUGS.has(org.slug)) {
+      return { error: "Эту мойку нельзя отправить в архив." };
+    }
+    if (org.archivedAt) return { error: "Мойка уже в архиве." };
+
+    await prisma.organization.update({
+      where: { id: org.id },
+      data: { archivedAt: new Date() },
+    });
+    revalidateWash(org.id);
+    return { error: null, ok: `«${org.name}» отправлена в архив.` };
+  } catch (error) {
+    unstable_rethrow(error);
+    console.error("archiveWash", error);
+    return { error: "Не удалось отправить в архив." };
+  }
+}
+
+export async function restoreWash(
+  _prev: PlatformState,
+  formData: FormData,
+): Promise<PlatformState> {
+  try {
+    await requireSession(["PLATFORM_ADMIN"]);
+    const org = await loadWash(String(formData.get("orgId") ?? ""));
+    if (!org) return { error: "Мойка не найдена." };
+    if (!org.archivedAt) return { error: "Мойка не в архиве." };
+
+    await prisma.organization.update({
+      where: { id: org.id },
+      data: { archivedAt: null },
+    });
+    revalidateWash(org.id);
+    return { error: null, ok: `«${org.name}» возвращена из архива.` };
+  } catch (error) {
+    unstable_rethrow(error);
+    console.error("restoreWash", error);
+    return { error: "Не удалось вернуть из архива." };
+  }
+}
+
+/** Только архивные и только после года в архиве; подтверждение — ввод slug. */
+export async function deleteArchivedWash(
+  _prev: PlatformState,
+  formData: FormData,
+): Promise<PlatformState> {
+  try {
+    await requireSession(["PLATFORM_ADMIN"]);
+    const org = await loadWash(String(formData.get("orgId") ?? ""));
+    if (!org) return { error: "Мойка не найдена." };
+    if (PROTECTED_WASH_SLUGS.has(org.slug)) {
+      return { error: "Эту мойку нельзя удалить." };
+    }
+    if (!org.archivedAt) {
+      return { error: "Удалить можно только мойку из архива." };
+    }
+    if (!canDeleteArchived(org.archivedAt)) {
+      return {
+        error: `Удаление доступно с ${archiveDeleteAfter(org.archivedAt).toLocaleDateString("ru-RU")}.`,
+      };
+    }
+    const confirm = String(formData.get("confirmSlug") ?? "")
+      .trim()
+      .toLowerCase();
+    if (confirm !== org.slug) {
+      return { error: "Введите slug мойки для подтверждения." };
+    }
+
+    const userIds = await prisma.$transaction((tx) =>
+      deleteOrganizationCascade(tx, org.id),
+    );
+    await deleteOrphanUsers(prisma, userIds);
+  } catch (error) {
+    unstable_rethrow(error);
+    console.error("deleteArchivedWash", error);
+    return { error: "Не удалось удалить мойку." };
+  }
+  revalidatePath("/platform");
+  redirect("/platform?tab=archive&deleted=1");
 }

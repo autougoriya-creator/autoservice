@@ -15,7 +15,7 @@ export async function resolveClientOrganization(orgSlugParam?: string | null) {
   }
 
   const org = await prisma.organization.findUnique({ where: { slug } });
-  if (!org) {
+  if (!org || org.archivedAt) {
     return null;
   }
   return org;

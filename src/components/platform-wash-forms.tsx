@@ -2,6 +2,9 @@
 
 import { useActionState } from "react";
 import {
+  archiveWash,
+  deleteArchivedWash,
+  restoreWash,
   setWashOwnerPassword,
   setWashTrial,
   updateWashOwnerName,
@@ -119,6 +122,101 @@ export function TrialForm({ orgId }: { orgId: string }) {
       </label>
       <SubmitButton variant="ghost" className="!w-auto px-4 py-2 text-xs">
         Применить
+      </SubmitButton>
+      <Feedback state={state} />
+    </form>
+  );
+}
+
+export function ArchiveWashForm({
+  orgId,
+  orgName,
+  compact = false,
+}: {
+  orgId: string;
+  orgName: string;
+  compact?: boolean;
+}) {
+  const [state, action] = useActionState(archiveWash, initial);
+  return (
+    <form
+      action={action}
+      className="space-y-2"
+      onSubmit={(e) => {
+        if (!window.confirm(`Отправить «${orgName}» в архив? Вход для мойки закроется.`)) {
+          e.preventDefault();
+        }
+      }}
+    >
+      <input type="hidden" name="orgId" value={orgId} />
+      <SubmitButton
+        variant="ghost"
+        className={`!w-auto ${compact ? "px-3 py-1.5" : "px-4 py-2"} text-xs`}
+      >
+        В архив
+      </SubmitButton>
+      <Feedback state={state} />
+    </form>
+  );
+}
+
+export function RestoreWashForm({
+  orgId,
+  compact = false,
+}: {
+  orgId: string;
+  compact?: boolean;
+}) {
+  const [state, action] = useActionState(restoreWash, initial);
+  return (
+    <form action={action} className="space-y-2">
+      <input type="hidden" name="orgId" value={orgId} />
+      <SubmitButton
+        variant="ghost"
+        className={`!w-auto ${compact ? "px-3 py-1.5" : "px-4 py-2"} text-xs`}
+      >
+        Вернуть из архива
+      </SubmitButton>
+      <Feedback state={state} />
+    </form>
+  );
+}
+
+export function DeleteWashForm({
+  orgId,
+  slug,
+}: {
+  orgId: string;
+  slug: string;
+}) {
+  const [state, action] = useActionState(deleteArchivedWash, initial);
+  return (
+    <form
+      action={action}
+      className="space-y-2"
+      autoComplete="off"
+      onSubmit={(e) => {
+        if (
+          !window.confirm(
+            `Удалить мойку «${slug}» навсегда? Все данные будут стёрты безвозвратно.`,
+          )
+        ) {
+          e.preventDefault();
+        }
+      }}
+    >
+      <input type="hidden" name="orgId" value={orgId} />
+      <label className="block text-xs font-semibold text-[var(--ink-soft)]">
+        Для удаления введите slug: {slug}
+        <input
+          name="confirmSlug"
+          required
+          autoComplete="off"
+          className={`${fieldClass} mt-1 font-mono`}
+        />
+      </label>
+      <SubmitButton variant="dark" className="!w-auto px-4 py-2 text-xs">
+        Удалить навсегда
       </SubmitButton>
       <Feedback state={state} />
     </form>

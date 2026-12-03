@@ -17,6 +17,9 @@ export default async function LandingPage() {
     if (!org) {
       return <UnknownWash slug={site.tenantSlug} />;
     }
+    if (org.archivedAt) {
+      return <ArchivedWash />;
+    }
     return (
       <TenantLanding
         orgName={org.name}
@@ -212,6 +215,20 @@ function UnknownWash({ slug }: { slug: string }) {
           washcore.ru
         </a>
         .
+      </p>
+    </div>
+  );
+}
+
+function ArchivedWash() {
+  return (
+    <div className="grain flex min-h-dvh flex-col items-center justify-center px-4 text-center">
+      <BrandMark className="text-2xl" href="https://washcore.ru" />
+      <h1 className="brand-mark mt-8 text-3xl text-[var(--ink)]">Мойка недоступна</h1>
+      <p className="mt-3 max-w-sm text-[var(--ink-soft)]">
+        <a href="https://washcore.ru" className="font-semibold text-[var(--accent)]">
+          washcore.ru
+        </a>
       </p>
     </div>
   );

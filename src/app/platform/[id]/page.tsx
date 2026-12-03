@@ -9,12 +9,21 @@ import {
   subscriptionLabel,
   subscriptionPhase,
 } from "@/lib/billing";
+import {
+  PROTECTED_WASH_SLUGS,
+  archiveDaysLeft,
+  archiveDeleteAfter,
+  canDeleteArchived,
+} from "@/lib/org-archive";
 import { prisma } from "@/lib/prisma";
 import { StatusPill } from "@/components/ui";
 import { PlatformMarkPaidForm } from "@/components/platform-mark-paid-form";
 import {
+  ArchiveWashForm,
+  DeleteWashForm,
   OwnerNameForm,
   OwnerPasswordForm,
+  RestoreWashForm,
   TrialForm,
 } from "@/components/platform-wash-forms";
 
@@ -62,6 +71,8 @@ export default async function PlatformWashCardPage({
   const until = accessUntil(wash);
   const tone =
     phase === "expired" ? "warn" : phase === "trial" ? "warn" : "ok";
+  const archivedAt = wash.archivedAt;
+  const protectedWash = PROTECTED_WASH_SLUGS.has(wash.slug);
   const planLabel =
     wash.billingPlan && isBillingPlan(wash.billingPlan)
       ? BILLING_PLAN_LABEL[wash.billingPlan]
@@ -96,12 +107,28 @@ export default async function PlatformWashCardPage({
             Свод
           </h2>
           <dl>
-            <Row label="Подписка">
-              <StatusPill tone={tone}>{subscriptionLabel(phase)}</StatusPill>
-            </Row>
-            <Row label="Доступ до">
-              {phase === "showcase" ? "всегда" : formatRuDate(until)}
-            </Row>
+            {archivedAt ? (
+              <>
+                <Row label="Статус">
+                  <StatusPill tone="warn">В архиве</StatusPill>
+                </Row>
+                <Row label="В архиве с">{formatRuDate(archivedAt)}</Row>
+                <Row label="Удаление">
+                  {canDeleteArchived(archivedAt)
+                    ? "можно удалить"
+                    : `с ${formatRuDate(archiveDeleteAfter(archivedAt))} (осталось ${archiveDaysLeft(archivedAt)} дн.)`}
+                </Row>
+              </>
+            ) : (
+              <>
+                <Row label="Подписка">
+                  <StatusPill tone={tone}>{subscriptionLabel(phase)}</StatusPill>
+                </Row>
+                <Row label="Доступ до">
+                  {phase === "showcase" ? "всегда" : formatRuDate(until)}
+                </Row>
+              </>
+            )}
             <Row label="Пробный период до">{formatRuDate(wash.trialEndsAt)}</Row>
             <Row label="Оплачено до">
               {formatRuDate(wash.paidUntil)}
@@ -116,7 +143,7 @@ export default async function PlatformWashCardPage({
           </dl>
         </section>
 
-        {wash.slug !== "demo" ? (
+        {wash.slug !== "demo" && !archivedAt ? (
           <section className="space-y-5 rounded-lg border border-[var(--line)] bg-white/80 p-5">
             <h2 className="text-sm font-semibold uppercase tracking-[0.12em] text-[var(--ink-soft)]">
               Подписка
@@ -131,6 +158,24 @@ export default async function PlatformWashCardPage({
           </section>
         ) : null}
       </div>
+
+      {!protectedWash ? (
+        <section className="space-y-4 rounded-lg border border-[var(--line)] bg-white/80 p-5">
+          <h2 className="text-sm font-semibold uppercase tracking-[0.12em] text-[var(--ink-soft)]">
+            Архив
+          </h2>
+          {archivedAt ? (
+            <div className="flex flex-wrap items-start gap-6">
+              <RestoreWashForm orgId={wash.id} />
+              {canDeleteArchived(archivedAt) ? (
+                <DeleteWashForm orgId={wash.id} slug={wash.slug} />
+              ) : null}
+            </div>
+          ) : (
+            <ArchiveWashForm orgId={wash.id} orgName={wash.name} />
+          )}
+        </section>
+      ) : null}
 
       <section className="space-y-5 rounded-lg border border-[var(--line)] bg-white/80 p-5">
         <h2 className="text-sm font-semibold uppercase tracking-[0.12em] text-[var(--ink-soft)]">

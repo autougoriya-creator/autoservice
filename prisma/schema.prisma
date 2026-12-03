@@ -67,6 +67,8 @@ model Organization {
   paidUntil         DateTime?
   /// Пакет: monthly | half_year | year (последняя зафиксированная оплата).
   billingPlan       String?
+  /// В архиве с этой даты (null = активная мойка). Через год после archivedAt — можно удалить.
+  archivedAt        DateTime?
 
   memberships     Membership[]
   posts           ServicePost[]
