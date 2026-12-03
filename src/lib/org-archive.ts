@@ -57,6 +57,8 @@ export async function deleteOrganizationCascade(
   await tx.fluidSku.deleteMany({ where: { organizationId: orgId } });
 
   await tx.vehicle.deleteMany({ where: { organizationId: orgId } });
+  await tx.vehicleModel.deleteMany({ where: { organizationId: orgId } });
+  await tx.vehicleMake.deleteMany({ where: { organizationId: orgId } });
   await tx.customer.deleteMany({ where: { organizationId: orgId } });
   await tx.vehicleClass.deleteMany({ where: { organizationId: orgId } });
 

@@ -1,5 +1,6 @@
 import { requireSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { lowestVehicleClass } from "@/lib/vehicle-catalog";
 import { CLIENT_SLOT_SNAP_MIN } from "@/lib/client-slots";
 import { workOrderDuration } from "@/lib/work-order";
 import { ClientBookingForm } from "@/components/client-booking-form";
@@ -43,7 +44,7 @@ export default async function ClientBookPage() {
   horizon.setDate(horizon.getDate() + 15);
   const busyFrom = new Date(now.getTime() - BUSY_LOOKBACK_MS);
 
-  const [services, posts, bookings, workOrders, staffShifts] =
+  const [services, posts, bookings, workOrders, staffShifts, lowestClass] =
     await Promise.all([
       prisma.service.findMany({
         where: { organizationId: orgId, isActive: true },
@@ -85,6 +86,7 @@ export default async function ClientBookPage() {
           endsAt: true,
         },
       }),
+      lowestVehicleClass(prisma, orgId),
     ]);
 
   const bookingBusyStatuses = new Set([
@@ -153,7 +155,9 @@ export default async function ClientBookPage() {
           vehicleClass: v.vehicleClass
             ? { code: v.vehicleClass.code, name: v.vehicleClass.name }
             : null,
+          modelNotInCatalog: v.modelNotInCatalog,
         }))}
+        lowestClassId={lowestClass?.id ?? null}
         services={services.map((s) => ({
           id: s.id,
           name: s.name,

@@ -84,6 +84,8 @@ async function main() {
     await tx.fluidSku.deleteMany({ where: { organizationId: oid } });
 
     await tx.vehicle.deleteMany({ where: { organizationId: oid } });
+    await tx.vehicleModel.deleteMany({ where: { organizationId: oid } });
+    await tx.vehicleMake.deleteMany({ where: { organizationId: oid } });
     await tx.customer.deleteMany({ where: { organizationId: oid } });
     await tx.vehicleClass.deleteMany({ where: { organizationId: oid } });
 

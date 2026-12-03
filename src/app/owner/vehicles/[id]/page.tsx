@@ -50,6 +50,16 @@ export default async function VehicleEditPage({
         }`}
       />
 
+      {vehicle.modelNotInCatalog && !vehicle.catalogModelId ? (
+        <p className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          Марка/модель указаны клиентом и отсутствуют в справочнике — цены по
+          наименьшей категории.{" "}
+          <Link href="/owner/catalog#pending" className="font-semibold underline">
+            Внести в справочник и привязать
+          </Link>
+        </p>
+      ) : null}
+
       <FormCard>
         <form action={updateVehicle} className="space-y-4">
           <input type="hidden" name="id" value={vehicle.id} />

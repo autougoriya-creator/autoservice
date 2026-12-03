@@ -30,6 +30,12 @@ export default async function ClientCabinetPage({
     where: { organizationId: orgId, userId: session.id },
   });
 
+  const vehicleCount = customer
+    ? await prisma.vehicle.count({
+        where: { organizationId: orgId, customerId: customer.id },
+      })
+    : 0;
+
   const [upcomingRaw, lastWorkOrder, confirmedBooking] = await Promise.all([
     prisma.booking.findMany({
       where: {
@@ -98,11 +104,32 @@ export default async function ClientCabinetPage({
             : ""}
           . Статус «Новая от клиента» — видно администратору на графике и в
           списке записей.
+          {confirmedBooking?.priceMayChange
+            ? " Марки или модели автомобиля нет в справочнике — стоимость может измениться после уточнения администратором."
+            : ""}
         </p>
       ) : null}
 
-      <div className="mb-4">
+      {customer && vehicleCount === 0 ? (
+        <section className="mb-4 rounded-xl border border-[var(--line)] bg-white/85 p-5">
+          <p className="font-semibold text-[var(--ink)]">
+            Добавьте автомобиль
+          </p>
+          <p className="mt-1 text-sm text-[var(--ink-soft)]">
+            Выберите марку и модель, укажите госномер — без этого онлайн-запись
+            недоступна.
+          </p>
+          <div className="mt-3">
+            <ButtonLink href="/client/vehicles/new">Добавить авто</ButtonLink>
+          </div>
+        </section>
+      ) : null}
+
+      <div className="mb-4 flex flex-wrap gap-2">
         <ButtonLink href="/client/book">Записаться онлайн</ButtonLink>
+        <ButtonLink href="/client/vehicles" variant="ghost">
+          Мои автомобили
+        </ButtonLink>
       </div>
 
       {features.clientLoyalty && customer ? (
@@ -236,6 +263,11 @@ export default async function ClientCabinetPage({
                   {booking.vehicleInfo ? (
                     <p className="mt-0.5 text-xs text-[var(--ink-soft)]">
                       {booking.vehicleInfo}
+                    </p>
+                  ) : null}
+                  {booking.priceMayChange ? (
+                    <p className="mt-0.5 text-xs text-amber-800">
+                      Стоимость предварительная и может измениться
                     </p>
                   ) : null}
                 </div>

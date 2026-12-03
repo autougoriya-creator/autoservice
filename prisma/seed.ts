@@ -7,6 +7,7 @@ import {
   PayMode,
 } from "@prisma/client";
 import { hashPassword } from "../src/lib/password";
+import { importStarterCatalog, linkVehiclesToCatalog } from "../src/lib/vehicle-catalog";
 
 const prisma = new PrismaClient();
 
@@ -32,6 +33,8 @@ async function main() {
   await prisma.booking.deleteMany();
   await prisma.service.deleteMany();
   await prisma.vehicle.deleteMany();
+  await prisma.vehicleModel.deleteMany();
+  await prisma.vehicleMake.deleteMany();
   await prisma.vehicleClass.deleteMany();
   await prisma.customer.deleteMany();
   await prisma.order.deleteMany();
@@ -205,6 +208,8 @@ async function main() {
       }),
     ),
   );
+
+  await importStarterCatalog(prisma, org.id);
 
   const camry = await prisma.vehicle.create({
     data: {
@@ -1051,6 +1056,7 @@ async function main() {
     ],
   });
 
+  await linkVehiclesToCatalog(prisma, org.id);
   console.log("Seed OK");
   console.log(
     "Platform:",

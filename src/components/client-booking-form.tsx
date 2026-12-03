@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState, useMemo, useState } from "react";
 import {
   createClientSelfBooking,
@@ -35,6 +36,7 @@ type VehicleOption = {
   plate: string;
   vehicleClassId: string | null;
   vehicleClass: { code: string; name: string } | null;
+  modelNotInCatalog: boolean;
 };
 
 type ServiceOption = {
@@ -97,6 +99,7 @@ export function ClientBookingForm({
   busy,
   shifts,
   phone,
+  lowestClassId,
 }: {
   vehicles: VehicleOption[];
   services: ServiceOption[];
@@ -104,6 +107,7 @@ export function ClientBookingForm({
   busy: BusyPayload[];
   shifts: ShiftPayload[];
   phone: string;
+  lowestClassId: string | null;
 }) {
   const dayKeys = useMemo(() => bookingDayKeys(new Date(), 14), []);
   const todayKey = localDayKey(new Date());
@@ -147,9 +151,17 @@ export function ClientBookingForm({
   const durationMin = snapDurationMin(
     selectedServices.reduce((sum, s) => sum + s.durationMin, 0) || 30,
   );
+  const priceClassId = selectedVehicle
+    ? selectedVehicle.vehicleClassId ??
+      (selectedVehicle.modelNotInCatalog ? lowestClassId : null)
+    : null;
+  const priceMayChange = Boolean(
+    selectedVehicle &&
+      selectedVehicle.modelNotInCatalog &&
+      !selectedVehicle.vehicleClassId,
+  );
   const priceRub = selectedServices.reduce(
-    (sum, s) =>
-      sum + resolveServicePriceRub(s, selectedVehicle?.vehicleClassId),
+    (sum, s) => sum + resolveServicePriceRub(s, priceClassId),
     0,
   );
 
@@ -204,9 +216,15 @@ export function ClientBookingForm({
     return (
       <FormCard>
         <p className="text-sm text-[var(--ink-soft)]">
-          У вас пока нет автомобилей в профиле. Добавьте авто у администратора
-          точки — затем можно записаться онлайн.
+          В профиле пока нет автомобилей. Добавьте авто с госномером — затем
+          можно записаться онлайн.
         </p>
+        <Link
+          href="/client/vehicles/new?returnTo=/client/book"
+          className="mt-4 inline-flex rounded-md bg-[var(--accent)] px-5 py-3 text-sm font-semibold text-white"
+        >
+          Добавить автомобиль
+        </Link>
       </FormCard>
     );
   }
@@ -223,7 +241,20 @@ export function ClientBookingForm({
 
   return (
     <FormCard className="max-w-xl">
-      <form action={bookingAction} className="space-y-5">
+      <form
+        action={bookingAction}
+        className="space-y-5"
+        onSubmit={(e) => {
+          if (
+            priceMayChange &&
+            !window.confirm(
+              "Марки или модели вашего автомобиля нет в справочнике, поэтому стоимость рассчитана по наименьшей категории и может измениться после уточнения администратором. Продолжить запись?",
+            )
+          ) {
+            e.preventDefault();
+          }
+        }}
+      >
         <p className="rounded-lg bg-[var(--paper)]/80 px-3 py-2 text-sm text-[var(--ink-soft)]">
           Клиент: <span className="font-semibold text-[var(--ink)]">{phone}</span>
         </p>
@@ -269,6 +300,16 @@ export function ClientBookingForm({
           </>
         )}
 
+        {priceMayChange ? (
+          <p
+            className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900"
+            data-testid="price-may-change"
+          >
+            Марки или модели автомобиля нет в справочнике — показана цена по
+            наименьшей категории. Итоговая стоимость может измениться.
+          </p>
+        ) : null}
+
         <div>
           <p className="mb-1.5 text-sm font-semibold text-[var(--ink)]">
             Услуги
@@ -280,10 +321,7 @@ export function ClientBookingForm({
           <ul className="max-h-52 space-y-2 overflow-y-auto rounded-md border border-[var(--line)] bg-[var(--paper)]/50 p-3">
             {services.map((s) => {
               const on = selectedServiceIds.includes(s.id);
-              const p = resolveServicePriceRub(
-                s,
-                selectedVehicle?.vehicleClassId,
-              );
+              const p = resolveServicePriceRub(s, priceClassId);
               return (
                 <li key={s.id}>
                   <label className="flex cursor-pointer items-start gap-3 text-sm">
@@ -438,7 +476,7 @@ export function ClientBookingForm({
         {selectedServices.length > 0 ? (
           <div className="rounded-lg bg-[var(--ink)] px-4 py-3 text-white">
             <p className="text-xs uppercase tracking-[0.14em] text-white/60">
-              К оплате на точке
+              {priceMayChange ? "Предварительная стоимость" : "К оплате на точке"}
             </p>
             <p className="brand-mark mt-1 text-2xl">
               {formatRub(priceRub)}

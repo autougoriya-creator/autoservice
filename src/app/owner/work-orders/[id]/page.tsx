@@ -19,6 +19,10 @@ import {
   workOrderTotal,
 } from "@/lib/work-order";
 import { requireOrgFeatures } from "@/lib/org-features";
+import {
+  effectiveVehicleClassId,
+  lowestVehicleClass,
+} from "@/lib/vehicle-catalog";
 import { orgIdOf, requireStaffSession } from "@/lib/tenant";
 import { ButtonLink, SectionTitle, StatusPill, SubmitButton } from "@/components/ui";
 import {
@@ -37,7 +41,7 @@ export default async function WorkOrderDetailPage({
   const features = await requireOrgFeatures(organizationId);
   const { id } = await params;
 
-  const [workOrder, services] = await Promise.all([
+  const [workOrder, services, lowestClass] = await Promise.all([
     prisma.workOrder.findFirst({
       where: { id, organizationId },
       include: {
@@ -54,6 +58,7 @@ export default async function WorkOrderDetailPage({
       include: { classPrices: true },
       orderBy: { name: "asc" },
     }),
+    lowestVehicleClass(prisma, organizationId),
   ]);
 
   if (!workOrder) notFound();
@@ -205,7 +210,10 @@ export default async function WorkOrderDetailPage({
           {canAddLine ? (
             <WorkOrderAddLineButton
               workOrderId={workOrder.id}
-              vehicleClassId={workOrder.vehicle.vehicleClassId}
+              vehicleClassId={effectiveVehicleClassId(
+                workOrder.vehicle,
+                lowestClass?.id,
+              )}
               services={services}
             />
           ) : null}

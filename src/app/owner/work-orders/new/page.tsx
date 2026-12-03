@@ -1,5 +1,9 @@
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
+import {
+  effectiveVehicleClassId,
+  lowestVehicleClass,
+} from "@/lib/vehicle-catalog";
 import { orgIdOf, requireStaffSession } from "@/lib/tenant";
 import { SectionTitle } from "@/components/ui";
 import { WorkOrderCreateForm } from "@/components/work-order-create-form";
@@ -13,7 +17,7 @@ export default async function NewWorkOrderPage({
   const organizationId = orgIdOf(session);
   const { customerId, vehicleId } = await searchParams;
 
-  const [customers, vehicles, services] = await Promise.all([
+  const [customers, vehicles, services, lowestClass] = await Promise.all([
     prisma.customer.findMany({
       where: { organizationId },
       orderBy: { name: "asc" },
@@ -28,6 +32,7 @@ export default async function NewWorkOrderPage({
       include: { classPrices: true },
       orderBy: { name: "asc" },
     }),
+    lowestVehicleClass(prisma, organizationId),
   ]);
 
   return (
@@ -67,7 +72,7 @@ export default async function NewWorkOrderPage({
             make: v.make,
             model: v.model,
             plate: v.plate,
-            vehicleClassId: v.vehicleClassId,
+            vehicleClassId: effectiveVehicleClassId(v, lowestClass?.id),
             vehicleClass: v.vehicleClass
               ? { code: v.vehicleClass.code, name: v.vehicleClass.name }
               : null,

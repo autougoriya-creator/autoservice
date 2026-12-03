@@ -15,8 +15,13 @@ import { AppShellNav } from "@/components/shell-nav";
 
 function navForRole(
   role: string,
-  opts: { warehouse: boolean; economy: boolean },
+  opts: { warehouse: boolean; economy: boolean; catalogPending: number },
 ) {
+  const catalogLabel =
+    opts.catalogPending > 0
+      ? `Справочник авто (${opts.catalogPending})`
+      : "Справочник авто";
+
   if (role === "OWNER") {
     const links = [
       { href: "/owner", label: "Обзор" },
@@ -34,6 +39,7 @@ function navForRole(
         ? [{ href: "/owner/warehouse", label: "Склад" }]
         : []),
       { href: "/owner/clients", label: "Клиенты" },
+      { href: "/owner/catalog", label: catalogLabel },
       { href: "/owner/services", label: "Услуги" },
       { href: "/owner/bookings", label: "Запись" },
       { href: "/owner/accounting", label: "Учёт" },
@@ -58,6 +64,7 @@ function navForRole(
         ? [{ href: "/owner/warehouse", label: "Склад" }]
         : []),
       { href: "/owner/clients", label: "Клиенты" },
+      { href: "/owner/catalog", label: catalogLabel },
       { href: "/owner/services", label: "Услуги" },
       { href: "/owner/bookings", label: "Запись" },
     ];
@@ -100,7 +107,15 @@ export default async function OwnerLayout({
         adminUpsellBonusPercent: 0,
         clientLoyaltyEarnPercent: 5,
       };
+  const catalogPending = await prisma.vehicle.count({
+    where: {
+      organizationId: session.membership.organization.id,
+      modelNotInCatalog: true,
+      catalogModelId: null,
+    },
+  });
   const nav = navForRole(session.membership.role, {
+    catalogPending,
     warehouse: features.warehouse,
     economy: features.staffPayroll || features.adminUpsellBonus,
   });

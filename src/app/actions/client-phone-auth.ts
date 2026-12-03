@@ -348,7 +348,7 @@ export async function completeClientRegistration(
       maxAge: 60 * 60 * 24 * 14,
     });
 
-    redirect(homeForRole("CLIENT"));
+    redirect("/client/vehicles/new?welcome=1");
   } catch (error) {
     unstable_rethrow(error);
     console.error("completeClientRegistration", error);

@@ -21,6 +21,7 @@ export default async function ClientLayout({
         links={[
           { href: "/client", label: "Обзор" },
           { href: "/client/book", label: "Запись" },
+          { href: "/client/vehicles", label: "Авто" },
           { href: "/client/orders", label: "История" },
           { href: "/client/cameras", label: "Камеры" },
         ]}

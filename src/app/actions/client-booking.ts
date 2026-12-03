@@ -9,6 +9,10 @@ import { isWithinPostHours } from "@/lib/payroll";
 import { assertPostSlotBookable } from "@/lib/post-booking-gate";
 import { resolveServicePriceRub } from "@/lib/pricing";
 import {
+  effectiveVehicleClassId,
+  lowestVehicleClass,
+} from "@/lib/vehicle-catalog";
+import {
   CLIENT_SLOT_SNAP_MIN,
   snapDurationMin,
 } from "@/lib/client-slots";
@@ -114,6 +118,11 @@ export async function createClientSelfBooking(
     ]);
 
     if (!vehicle) return { error: "Автомобиль не найден" };
+    if (!vehicle.plate.trim()) {
+      return {
+        error: "Для записи укажите госномер автомобиля в профиле",
+      };
+    }
     if (!post) return { error: "Пост не найден" };
     if (services.length === 0) return { error: "Услуги не найдены" };
     if (services.length !== serviceIds.length) {
@@ -124,11 +133,16 @@ export async function createClientSelfBooking(
       .map((id) => services.find((s) => s.id === id))
       .filter((s): s is (typeof services)[number] => Boolean(s));
 
+    const lowestClass = await lowestVehicleClass(prisma, organizationId);
+    const priceClassId = effectiveVehicleClassId(vehicle, lowestClass?.id);
+    const priceMayChange =
+      vehicle.modelNotInCatalog && !vehicle.vehicleClassId;
+
     const lineData = ordered.map((service) => ({
       organizationId,
       serviceId: service.id,
       name: service.name,
-      priceRub: resolveServicePriceRub(service, vehicle.vehicleClassId),
+      priceRub: resolveServicePriceRub(service, priceClassId),
       durationMin: service.durationMin,
       quantity: 1,
     }));
@@ -242,6 +256,7 @@ export async function createClientSelfBooking(
         durationMin,
         status: "NEW_FROM_CLIENT",
         fromClient: true,
+        priceMayChange,
         lines: {
           create: lineData,
         },

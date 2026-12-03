@@ -19,6 +19,10 @@ import { normalizePhone } from "@/lib/phone";
 import { isWithinPostHours } from "@/lib/payroll";
 import { assertPostSlotBookable } from "@/lib/post-booking-gate";
 import { resolveServicePriceRub } from "@/lib/pricing";
+import {
+  effectiveVehicleClassId,
+  lowestVehicleClass,
+} from "@/lib/vehicle-catalog";
 import { accrueClientLoyaltyOnClose } from "@/lib/client-loyalty";
 import { getOrgFeatures } from "@/lib/org-features";
 import { orgIdOf, requireManagementSession } from "@/lib/tenant";
@@ -395,6 +399,9 @@ export async function createWorkOrderFromBooking(input: {
         : [];
     const serviceById = new Map(catalogServices.map((s) => [s.id, s]));
 
+    const lowestClass = await lowestVehicleClass(prisma, organizationId);
+    const priceClassId = effectiveVehicleClassId(vehicle, lowestClass?.id);
+
     const lineData =
       booking.lines.length > 0
         ? booking.lines.map((l) => {
@@ -403,7 +410,7 @@ export async function createWorkOrderFromBooking(input: {
               serviceId: l.serviceId,
               name: l.name,
               priceRub: svc
-                ? resolveServicePriceRub(svc, vehicle.vehicleClassId)
+                ? resolveServicePriceRub(svc, priceClassId)
                 : l.priceRub,
               durationMin: l.durationMin,
               quantity: l.quantity,

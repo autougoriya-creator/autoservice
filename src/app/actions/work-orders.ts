@@ -7,6 +7,10 @@ import { accrueClientLoyaltyOnClose } from "@/lib/client-loyalty";
 import { getOrgFeatures } from "@/lib/org-features";
 import { prisma } from "@/lib/prisma";
 import { resolveServicePriceRub } from "@/lib/pricing";
+import {
+  effectiveVehicleClassId,
+  lowestVehicleClass,
+} from "@/lib/vehicle-catalog";
 import { orgIdOf, requireStaffSession } from "@/lib/tenant";
 import { applyNormWriteoff } from "@/lib/warehouse";
 import {
@@ -80,6 +84,9 @@ export async function createWorkOrder(formData: FormData) {
   if (!customer || !vehicle) throw new Error("Клиент или авто не найдены");
   if (services.length === 0) throw new Error("Услуги не найдены");
 
+  const lowestClass = await lowestVehicleClass(prisma, organizationId);
+  const priceClassId = effectiveVehicleClassId(vehicle, lowestClass?.id);
+
   const updated = await prisma.organization.update({
     where: { id: organizationId },
     data: { workOrderSeq: { increment: 1 } },
@@ -105,10 +112,7 @@ export async function createWorkOrder(formData: FormData) {
           return {
             serviceId: service.id,
             name: service.name,
-            priceRub: resolveServicePriceRub(
-              service,
-              vehicle.vehicleClassId,
-            ),
+            priceRub: resolveServicePriceRub(service, priceClassId),
             durationMin,
             quantity: 1,
           };
@@ -307,15 +311,18 @@ export async function addWorkOrderLine(formData: FormData) {
   const requested = intOr(formData, "durationMin", service.durationMin);
   const durationMin = Math.max(service.durationMin, requested);
 
+  const lowestClass = await lowestVehicleClass(prisma, organizationId);
+  const priceClassId = effectiveVehicleClassId(
+    workOrder.vehicle,
+    lowestClass?.id,
+  );
+
   await prisma.workOrderLine.create({
     data: {
       workOrderId,
       serviceId: service.id,
       name: service.name,
-      priceRub: resolveServicePriceRub(
-        service,
-        workOrder.vehicle.vehicleClassId,
-      ),
+      priceRub: resolveServicePriceRub(service, priceClassId),
       durationMin,
       quantity,
     },

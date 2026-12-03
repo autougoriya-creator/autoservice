@@ -77,6 +77,8 @@ model Organization {
   orders          Order[]
   customers       Customer[]
   vehicles        Vehicle[]
+  vehicleMakes    VehicleMake[]
+  vehicleModels   VehicleModel[]
   services          Service[]
   workOrders        WorkOrder[]
   staffProfiles     StaffProfile[]
@@ -268,6 +270,8 @@ model Booking {
   workOrderId      String?       @unique
   /// Самозапись из ЛК клиента (не сбрасывается при подтверждении)
   fromClient       Boolean       @default(false)
+  /// Марки/модели нет в справочнике: сумма по наименьшей категории, может измениться.
+  priceMayChange   Boolean       @default(false)
   createdAt        DateTime      @default(now())
 
   organization Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
@@ -362,10 +366,44 @@ model VehicleClass {
 
   organization Organization       @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   vehicles     Vehicle[]
+  models       VehicleModel[]
   classPrices  ServiceClassPrice[]
 
   @@unique([organizationId, code])
   @@index([organizationId, sortOrder])
+}
+
+/// Справочник марок автомобилей (на организацию).
+model VehicleMake {
+  id             String   @id @default(cuid())
+  organizationId String
+  name           String
+  createdAt      DateTime @default(now())
+
+  organization Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  models       VehicleModel[]
+
+  @@unique([organizationId, name])
+  @@index([organizationId])
+}
+
+/// Модель марки + категория (класс авто мойки → цена услуг).
+model VehicleModel {
+  id             String   @id @default(cuid())
+  organizationId String
+  makeId         String
+  name           String
+  vehicleClassId String?
+  createdAt      DateTime @default(now())
+
+  organization Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  make         VehicleMake   @relation(fields: [makeId], references: [id], onDelete: Cascade)
+  vehicleClass VehicleClass? @relation(fields: [vehicleClassId], references: [id], onDelete: SetNull)
+  vehicles     Vehicle[]
+
+  @@unique([makeId, name])
+  @@index([organizationId])
+  @@index([vehicleClassId])
 }
 
 model Vehicle {
@@ -373,6 +411,10 @@ model Vehicle {
   organizationId String
   customerId     String
   vehicleClassId String?
+  /// Запись справочника (если марка/модель выбраны из него).
+  catalogModelId String?
+  /// Клиент указал, что марки/модели нет в справочнике — ждёт внесения админом.
+  modelNotInCatalog Boolean @default(false)
   make           String
   model          String
   plate          String
@@ -385,12 +427,14 @@ model Vehicle {
   organization Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   customer     Customer      @relation(fields: [customerId], references: [id], onDelete: Cascade)
   vehicleClass VehicleClass? @relation(fields: [vehicleClassId], references: [id], onDelete: SetNull)
+  catalogModel VehicleModel? @relation(fields: [catalogModelId], references: [id], onDelete: SetNull)
   workOrders   WorkOrder[]
   bookings     Booking[]
 
   @@index([organizationId])
   @@index([customerId])
   @@index([vehicleClassId])
+  @@index([catalogModelId])
   @@index([organizationId, plate])
 }
 

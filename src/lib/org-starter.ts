@@ -1,4 +1,5 @@
 import type { Prisma, PrismaClient } from "@prisma/client";
+import { importStarterCatalog } from "./vehicle-catalog";
 
 type Db = PrismaClient | Prisma.TransactionClient;
 
@@ -76,6 +77,10 @@ export async function seedWashStarter(db: Db, organizationId: string) {
         })),
       });
     }
+  }
+
+  if ((await db.vehicleMake.count({ where: { organizationId } })) === 0) {
+    await importStarterCatalog(db, organizationId);
   }
 
   return {

@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { normalizePhone } from "@/lib/phone";
+import { matchCatalogModel, normalizePlate } from "@/lib/vehicle-catalog";
 import { orgIdOf, requireStaffSession } from "@/lib/tenant";
 
 function str(formData: FormData, key: string) {
@@ -117,7 +118,7 @@ export async function createVehicle(formData: FormData) {
   const customerId = str(formData, "customerId");
   const make = str(formData, "make");
   const model = str(formData, "model");
-  const plate = str(formData, "plate").toUpperCase();
+  const plate = normalizePlate(str(formData, "plate"));
   const vehicleClassId = await resolveVehicleClassId(
     organizationId,
     str(formData, "vehicleClassId"),
@@ -132,13 +133,16 @@ export async function createVehicle(formData: FormData) {
   });
   if (!customer) throw new Error("Клиент не найден");
 
+  const matched = await matchCatalogModel(prisma, organizationId, make, model);
+
   const vehicle = await prisma.vehicle.create({
     data: {
       organizationId,
       customerId,
-      vehicleClassId,
-      make,
-      model,
+      vehicleClassId: vehicleClassId ?? matched?.vehicleClassId ?? null,
+      catalogModelId: matched?.id ?? null,
+      make: matched?.make.name ?? make,
+      model: matched?.name ?? model,
       plate,
       color: optStr(formData, "color"),
     },
@@ -156,7 +160,7 @@ export async function updateVehicle(formData: FormData) {
   const customerId = str(formData, "customerId");
   const make = str(formData, "make");
   const model = str(formData, "model");
-  const plate = str(formData, "plate").toUpperCase();
+  const plate = normalizePlate(str(formData, "plate"));
   const vehicleClassId = await resolveVehicleClassId(
     organizationId,
     str(formData, "vehicleClassId"),
@@ -171,13 +175,23 @@ export async function updateVehicle(formData: FormData) {
   });
   if (!customer) throw new Error("Клиент не найден");
 
+  const matched = await matchCatalogModel(prisma, organizationId, make, model);
+  const existing = await prisma.vehicle.findFirst({
+    where: { id, organizationId },
+  });
+  if (!existing) throw new Error("Автомобиль не найден");
+  const resolvedClassId = vehicleClassId ?? matched?.vehicleClassId ?? null;
+
   await prisma.vehicle.updateMany({
     where: { id, organizationId },
     data: {
       customerId,
-      vehicleClassId,
-      make,
-      model,
+      vehicleClassId: resolvedClassId,
+      catalogModelId: matched?.id ?? null,
+      modelNotInCatalog:
+        matched || resolvedClassId ? false : existing.modelNotInCatalog,
+      make: matched?.make.name ?? make,
+      model: matched?.name ?? model,
       plate,
       color: optStr(formData, "color"),
     },

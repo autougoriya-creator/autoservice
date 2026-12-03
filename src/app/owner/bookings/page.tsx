@@ -121,6 +121,18 @@ export default async function BookingsPage() {
                         {booking.vehicleInfo}
                       </p>
                     ) : null}
+                    {booking.priceMayChange ? (
+                      <p className="mt-1 text-xs text-amber-800">
+                        Авто не из справочника — цена по наименьшей категории,
+                        может измениться.{" "}
+                        <Link
+                          href="/owner/catalog#pending"
+                          className="font-semibold underline"
+                        >
+                          Внести в справочник
+                        </Link>
+                      </p>
+                    ) : null}
                     {booking.status === "CANCELLED" && booking.cancelReason ? (
                       <p className="mt-1 text-xs text-[var(--accent-deep)]">
                         Причина: {booking.cancelReason}
