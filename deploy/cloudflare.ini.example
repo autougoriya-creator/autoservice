@@ -1,0 +1,7 @@
+# Шаблон для certbot-dns-cloudflare. Реальный файл создаёт scripts/vps-wildcard-setup.sh cert
+# в /etc/letsencrypt/cloudflare.ini (chmod 600). Токен сюда не вписывать и в git не коммитить.
+#
+# Cloudflare → My Profile → API Tokens → Create Token → шаблон «Edit zone DNS»:
+#   Permissions: Zone / DNS / Edit  (+ Zone / Zone / Read — при желании)
+#   Zone Resources: Include / Specific zone / washcore.ru
+dns_cloudflare_api_token = __CF_API_TOKEN__

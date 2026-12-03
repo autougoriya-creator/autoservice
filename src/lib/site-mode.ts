@@ -13,7 +13,7 @@ export type SiteContext = {
 };
 
 function normalizeHost(raw: string) {
-  return raw.trim().toLowerCase().split(":")[0] ?? "";
+  return (raw.trim().toLowerCase().split(":")[0] ?? "").replace(/\.$/, "");
 }
 
 export function resolveSiteContext(hostHeader: string | null | undefined): SiteContext {

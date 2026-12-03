@@ -45,6 +45,8 @@ DEMO_PASSWORD='новый-секрет' npm run demo:set-password
 
 Локальный fallback без env: `WashDemo!change-me` — на проде обязательно смени.
 
+Поддомены мойок (`{slug}.washcore.ru`) открываются сами после разовой настройки VPS/Cloudflare: [docs/auto-subdomains-wildcard.md](docs/auto-subdomains-wildcard.md).
+
 Демо-мойка: **Автомойка Север** (`Organization.slug=demo`). Вход единый: `washcore.ru/login` (без поддомена `demo.`).
 
 ## Что демострировать

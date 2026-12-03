@@ -9,7 +9,8 @@ export function proxy(request: NextRequest) {
     ""
   )
     .toLowerCase()
-    .split(":")[0];
+    .split(":")[0]
+    .replace(/\.$/, "");
 
   if (host === "www.demo.washcore.ru") {
     const url = request.nextUrl.clone();
