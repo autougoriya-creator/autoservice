@@ -169,9 +169,6 @@ export default async function PlatformWashCardPage({
             </div>
           ))
         )}
-        <p className="text-xs text-[var(--ink-soft)]">
-          Действия платформы: вход в кабинет владельца не выполняется.
-        </p>
       </section>
     </div>
   );
