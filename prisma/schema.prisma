@@ -98,6 +98,14 @@ model User {
   phone        String?
   /// scrypt-хеш пароля (демо/вход). Без хеша вход по паролю недоступен.
   passwordHash String?
+  /// Инкрементируется при смене/сбросе пароля и выходе со всех устройств.
+  sessionVersion       Int       @default(1)
+  /// 2FA (TOTP) — только для PLATFORM_ADMIN.
+  totpSecretEnc        String?
+  totpPendingSecretEnc String?
+  totpEnabledAt        DateTime?
+  totpRecoveryHashes   String?
+  totpLastStep         Int?
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
@@ -107,6 +115,26 @@ model User {
   customers      Customer[]
   staffProfiles  StaffProfile[]
   stockMovements StockMovement[]
+}
+
+/// Журнал критичных действий (входы, 2FA, пароли, мойки, удаления).
+model AuditLog {
+  id             String   @id @default(cuid())
+  organizationId String?
+  actorUserId    String?
+  actorEmail     String?
+  actorRole      String?
+  action         String
+  targetType     String?
+  targetId       String?
+  ip             String?
+  metaJson       String?
+  createdAt      DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([organizationId, createdAt])
+  @@index([actorUserId, createdAt])
+  @@index([action, createdAt])
 }
 
 enum PhoneVerifyPurpose {
@@ -126,7 +154,9 @@ model PhoneVerifyChallenge {
   dialNumber     String?
   /// ID проверки у провайдера (SMS.ru check_id)
   providerCheckId String?
-  attempts       Int                @default(0)
+  /// true только для mock-подтверждения (demo-хост / dev), никогда на боевой мойке.
+  isMock          Boolean            @default(false)
+  attempts        Int                @default(0)
   expiresAt      DateTime
   consumedAt     DateTime?
   createdAt      DateTime           @default(now())

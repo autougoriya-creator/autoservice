@@ -6,6 +6,7 @@ import { PrismaClient } from "@prisma/client";
 import { verifyPassword } from "../src/lib/password";
 
 const root = process.cwd();
+const cliPassword = process.env.PLATFORM_ADMIN_PASSWORD?.trim() || "";
 config({ path: resolve(root, ".env"), override: true });
 
 function resolveSqliteUrl(): string {
@@ -52,15 +53,17 @@ async function main() {
     user.memberships.map((m) => `${m.role}@${m.organization.slug}`).join(", "),
   );
   console.log("has passwordHash:", Boolean(user.passwordHash));
+  console.log("sessionVersion:", user.sessionVersion);
+  console.log("2FA enabled:", Boolean(user.totpEnabledAt));
 
-  const pwd = process.env.DEMO_PASSWORD?.trim();
+  const pwd = cliPassword || process.env.PLATFORM_ADMIN_PASSWORD?.trim();
   if (pwd) {
     console.log(
-      "DEMO_PASSWORD matches hash:",
+      "PLATFORM_ADMIN_PASSWORD matches hash:",
       verifyPassword(pwd, user.passwordHash),
     );
   } else {
-    console.log("DEMO_PASSWORD not in env — skip hash check");
+    console.log("PLATFORM_ADMIN_PASSWORD not in env — skip hash check");
   }
 }
 

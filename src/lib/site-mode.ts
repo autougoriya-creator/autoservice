@@ -53,3 +53,25 @@ export async function getSiteContext(): Promise<SiteContext> {
     h.get("x-forwarded-host")?.split(",")[0]?.trim() || h.get("host");
   return resolveSiteContext(host);
 }
+
+/**
+ * Разрешён ли mock-режим подтверждения телефона (код на экране).
+ * В production — только на демо-хосте (demo.washcore.ru) для org slug="demo".
+ * Локально в dev — на localhost/127.0.0.1 (если не задан PHONE_VERIFY_FORCE_REAL=1).
+ */
+export function isDemoPhoneMockAllowed(
+  site: SiteContext,
+  orgSlug: string,
+): boolean {
+  if (site.mode === "tenant" && site.tenantSlug === "demo" && orgSlug === "demo") {
+    return true;
+  }
+  if (
+    process.env.NODE_ENV !== "production" &&
+    process.env.PHONE_VERIFY_FORCE_REAL !== "1" &&
+    (site.host === "localhost" || site.host === "127.0.0.1")
+  ) {
+    return true;
+  }
+  return false;
+}

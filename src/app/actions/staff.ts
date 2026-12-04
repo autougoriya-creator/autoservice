@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { recordAudit } from "@/lib/audit";
 import { prisma } from "@/lib/prisma";
 import { hashPassword } from "@/lib/password";
 import { equalSharePercents } from "@/lib/payroll";
@@ -62,7 +63,7 @@ export async function createOrgStaffUser(formData: FormData) {
 
   const passwordHash = hashPassword(password);
 
-  await prisma.$transaction(async (tx) => {
+  const createdUser = await prisma.$transaction(async (tx) => {
     const user = await tx.user.create({
       data: { email, name, passwordHash },
     });
@@ -80,6 +81,20 @@ export async function createOrgStaffUser(formData: FormData) {
         isActive: true,
       },
     });
+    return user;
+  });
+
+  await recordAudit({
+    action: "staff.user.created",
+    organizationId,
+    actor: {
+      id: session.id,
+      email: session.email,
+      role: session.membership.role,
+    },
+    targetType: "User",
+    targetId: createdUser.id,
+    meta: { email, role, title },
   });
 
   revalidatePath("/owner/staff");

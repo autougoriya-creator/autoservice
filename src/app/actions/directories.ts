@@ -2,10 +2,15 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { recordAudit } from "@/lib/audit";
 import { prisma } from "@/lib/prisma";
 import { normalizePhone } from "@/lib/phone";
 import { matchCatalogModel, normalizePlate } from "@/lib/vehicle-catalog";
-import { orgIdOf, requireStaffSession } from "@/lib/tenant";
+import {
+  orgIdOf,
+  requireManagementSession,
+  requireStaffSession,
+} from "@/lib/tenant";
 
 function str(formData: FormData, key: string) {
   const value = formData.get(key);
@@ -91,11 +96,29 @@ export async function updateCustomer(formData: FormData) {
 }
 
 export async function deleteCustomer(formData: FormData) {
-  const session = await requireStaffSession();
+  const session = await requireManagementSession();
   const organizationId = orgIdOf(session);
   const id = str(formData, "id");
 
+  const existing = await prisma.customer.findFirst({
+    where: { id, organizationId },
+    select: { id: true, name: true, phone: true },
+  });
   await prisma.customer.deleteMany({ where: { id, organizationId } });
+  if (existing) {
+    await recordAudit({
+      action: "customer.deleted",
+      organizationId,
+      actor: {
+        id: session.id,
+        email: session.email,
+        role: session.membership.role,
+      },
+      targetType: "Customer",
+      targetId: existing.id,
+      meta: { name: existing.name, phone: existing.phone },
+    });
+  }
   revalidatePath("/owner/clients");
   redirect("/owner/clients");
 }
@@ -203,11 +226,33 @@ export async function updateVehicle(formData: FormData) {
 }
 
 export async function deleteVehicle(formData: FormData) {
-  const session = await requireStaffSession();
+  const session = await requireManagementSession();
   const organizationId = orgIdOf(session);
   const id = str(formData, "id");
 
+  const existing = await prisma.vehicle.findFirst({
+    where: { id, organizationId },
+    select: { id: true, make: true, model: true, plate: true },
+  });
   await prisma.vehicle.deleteMany({ where: { id, organizationId } });
+  if (existing) {
+    await recordAudit({
+      action: "vehicle.deleted",
+      organizationId,
+      actor: {
+        id: session.id,
+        email: session.email,
+        role: session.membership.role,
+      },
+      targetType: "Vehicle",
+      targetId: existing.id,
+      meta: {
+        make: existing.make,
+        model: existing.model,
+        plate: existing.plate,
+      },
+    });
+  }
   revalidatePath("/owner/vehicles");
   redirect("/owner/vehicles");
 }
@@ -303,11 +348,29 @@ export async function updateService(formData: FormData) {
 }
 
 export async function deleteService(formData: FormData) {
-  const session = await requireStaffSession();
+  const session = await requireManagementSession();
   const organizationId = orgIdOf(session);
   const id = str(formData, "id");
 
+  const existing = await prisma.service.findFirst({
+    where: { id, organizationId },
+    select: { id: true, name: true, priceRub: true },
+  });
   await prisma.service.deleteMany({ where: { id, organizationId } });
+  if (existing) {
+    await recordAudit({
+      action: "service.deleted",
+      organizationId,
+      actor: {
+        id: session.id,
+        email: session.email,
+        role: session.membership.role,
+      },
+      targetType: "Service",
+      targetId: existing.id,
+      meta: { name: existing.name, priceRub: existing.priceRub },
+    });
+  }
   revalidatePath("/owner/services");
   redirect("/owner/services");
 }

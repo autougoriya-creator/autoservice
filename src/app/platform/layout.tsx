@@ -20,6 +20,8 @@ export default async function PlatformLayout({
         links={[
           { href: "/platform", label: "Мойки" },
           { href: "/platform/new", label: "Новая мойка" },
+          { href: "/platform/security", label: "Безопасность" },
+          { href: "/platform/audit", label: "Журнал" },
         ]}
         logoutAction={logout}
       />

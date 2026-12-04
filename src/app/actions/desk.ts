@@ -23,6 +23,7 @@ import {
   effectiveVehicleClassId,
   lowestVehicleClass,
 } from "@/lib/vehicle-catalog";
+import { recordAudit } from "@/lib/audit";
 import { accrueClientLoyaltyOnClose } from "@/lib/client-loyalty";
 import { getOrgFeatures } from "@/lib/org-features";
 import { orgIdOf, requireManagementSession } from "@/lib/tenant";
@@ -491,6 +492,7 @@ export async function updateDeskWorkOrder(input: {
     const current = await prisma.workOrder.findFirst({
       where: { id: input.id, organizationId },
       select: {
+        number: true,
         status: true,
         customerId: true,
         lines: { select: { priceRub: true, quantity: true } },
@@ -552,6 +554,23 @@ export async function updateDeskWorkOrder(input: {
         organizationId,
         customerId: current.customerId,
         totalRub: workOrderTotal(current.lines),
+      });
+      await recordAudit({
+        action: "work_order.closed",
+        organizationId,
+        actor: {
+          id: session.id,
+          email: session.email,
+          role: session.membership.role,
+        },
+        targetType: "WorkOrder",
+        targetId: input.id,
+        meta: {
+          number: current.number,
+          paymentMethod: "CASH",
+          totalRub: workOrderTotal(current.lines),
+          source: "desk",
+        },
       });
       revalidatePath("/owner/clients");
       revalidatePath("/client");

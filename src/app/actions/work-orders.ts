@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import type { PaymentMethod } from "@prisma/client";
+import { recordAudit } from "@/lib/audit";
 import { accrueClientLoyaltyOnClose } from "@/lib/client-loyalty";
 import { getOrgFeatures } from "@/lib/org-features";
 import { prisma } from "@/lib/prisma";
@@ -235,6 +236,18 @@ export async function updateWorkOrderStatus(formData: FormData) {
       organizationId,
       customerId: current.customerId,
       totalRub,
+    });
+    await recordAudit({
+      action: "work_order.closed",
+      organizationId,
+      actor: {
+        id: session.id,
+        email: session.email,
+        role: session.membership.role,
+      },
+      targetType: "WorkOrder",
+      targetId: id,
+      meta: { number: current.number, paymentMethod, totalRub },
     });
     revalidatePath("/owner/clients");
     revalidatePath("/client");

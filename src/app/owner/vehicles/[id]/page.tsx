@@ -2,7 +2,11 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { deleteVehicle, updateVehicle } from "@/app/actions/directories";
 import { prisma } from "@/lib/prisma";
-import { orgIdOf, requireStaffSession } from "@/lib/tenant";
+import {
+  MANAGEMENT_ROLES,
+  orgIdOf,
+  requireStaffSession,
+} from "@/lib/tenant";
 import { SectionTitle, SubmitButton } from "@/components/ui";
 import {
   Field,
@@ -128,15 +132,17 @@ export default async function VehicleEditPage({
         >
           Создать заказ-наряд на это авто
         </Link>
-        <form action={deleteVehicle}>
-          <input type="hidden" name="id" value={vehicle.id} />
-          <button
-            type="submit"
-            className="cursor-pointer text-sm font-semibold text-red-700 hover:underline"
-          >
-            Удалить
-          </button>
-        </form>
+        {MANAGEMENT_ROLES.includes(session.membership.role) ? (
+          <form action={deleteVehicle}>
+            <input type="hidden" name="id" value={vehicle.id} />
+            <button
+              type="submit"
+              className="cursor-pointer text-sm font-semibold text-red-700 hover:underline"
+            >
+              Удалить
+            </button>
+          </form>
+        ) : null}
       </div>
     </div>
   );

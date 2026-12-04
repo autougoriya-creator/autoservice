@@ -18,8 +18,18 @@ function demoPassword(): string {
   return "WashDemo!change-me";
 }
 
+/** Отдельный пароль админа портала (platform@washcore.local). */
+function platformAdminPassword(): string {
+  const fromEnv = process.env.PLATFORM_ADMIN_PASSWORD?.trim();
+  if (fromEnv && fromEnv.length >= 10) return fromEnv;
+  return demoPassword();
+}
+
 async function main() {
   const passwordHash = hashPassword(demoPassword());
+  const platformPasswordHash = hashPassword(platformAdminPassword());
+  await prisma.auditLog.deleteMany();
+  await prisma.phoneVerifyChallenge.deleteMany();
   await prisma.stockMovement.deleteMany();
   await prisma.serviceFluidNorm.deleteMany();
   await prisma.serviceClassPrice.deleteMany();
@@ -56,7 +66,7 @@ async function main() {
       email: "platform@washcore.local",
       name: "Админ системы",
       phone: "+7 (900) 000-00-01",
-      passwordHash,
+      passwordHash: platformPasswordHash,
     },
   });
 

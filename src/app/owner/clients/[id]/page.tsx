@@ -4,7 +4,11 @@ import { deleteCustomer, updateCustomer } from "@/app/actions/directories";
 import { prisma } from "@/lib/prisma";
 import { formatRub, workOrderStatusLabel } from "@/lib/format";
 import { requireOrgFeatures } from "@/lib/org-features";
-import { orgIdOf, requireStaffSession } from "@/lib/tenant";
+import {
+  MANAGEMENT_ROLES,
+  orgIdOf,
+  requireStaffSession,
+} from "@/lib/tenant";
 import { ButtonLink, SectionTitle, SubmitButton } from "@/components/ui";
 import {
   Field,
@@ -166,15 +170,17 @@ export default async function ClientEditPage({
         )}
       </section>
 
-      <form action={deleteCustomer}>
-        <input type="hidden" name="id" value={client.id} />
-        <button
-          type="submit"
-          className="cursor-pointer text-sm font-semibold text-red-700 hover:underline"
-        >
-          Удалить клиента
-        </button>
-      </form>
+      {MANAGEMENT_ROLES.includes(session.membership.role) ? (
+        <form action={deleteCustomer}>
+          <input type="hidden" name="id" value={client.id} />
+          <button
+            type="submit"
+            className="cursor-pointer text-sm font-semibold text-red-700 hover:underline"
+          >
+            Удалить клиента
+          </button>
+        </form>
+      ) : null}
     </div>
   );
 }

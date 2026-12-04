@@ -233,15 +233,17 @@ export default async function ServiceEditPage({
         </FormCard>
       ) : null}
 
-      <form action={deleteService}>
-        <input type="hidden" name="id" value={service.id} />
-        <button
-          type="submit"
-          className="cursor-pointer text-sm font-semibold text-red-700 hover:underline"
-        >
-          Удалить услугу
-        </button>
-      </form>
+      {MANAGEMENT_ROLES.includes(session.membership.role) ? (
+        <form action={deleteService}>
+          <input type="hidden" name="id" value={service.id} />
+          <button
+            type="submit"
+            className="cursor-pointer text-sm font-semibold text-red-700 hover:underline"
+          >
+            Удалить услугу
+          </button>
+        </form>
+      ) : null}
     </div>
   );
 }

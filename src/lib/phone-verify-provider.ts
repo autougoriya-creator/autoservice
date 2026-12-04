@@ -1,15 +1,22 @@
-import { createHash, randomInt } from "crypto";
+import { createHash, randomInt, timingSafeEqual } from "crypto";
 
 export type VerifyChannel = "mock" | "call" | "sms";
 
-export type StartVerifyResult = {
-  channel: VerifyChannel;
-  dialNumber: string | null;
-  providerCheckId: string | null;
-  /** Только mock / без ключа — код на экране */
-  demoCode: string | null;
-  code: string;
-};
+export type StartVerifyOutcome =
+  | {
+      ok: true;
+      channel: VerifyChannel;
+      dialNumber: string | null;
+      providerCheckId: string | null;
+      /** Только на демо-хосте / в dev-режиме */
+      demoCode: string | null;
+      code: string;
+      isMock: boolean;
+    }
+  | {
+      ok: false;
+      reason: "not_configured" | "provider_failed";
+    };
 
 function hashOtp(code: string): string {
   return createHash("sha256").update(`washcore-otp:${code}`).digest("hex");
@@ -20,7 +27,10 @@ export function otpCodeHash(code: string): string {
 }
 
 export function otpCodesMatch(code: string, storedHash: string): boolean {
-  return hashOtp(code) === storedHash;
+  const actual = Buffer.from(hashOtp(code), "utf8");
+  const expected = Buffer.from(storedHash, "utf8");
+  if (actual.length !== expected.length) return false;
+  return timingSafeEqual(actual, expected);
 }
 
 function generateCode(): string {
@@ -34,22 +44,29 @@ function apiId(): string | null {
 
 /**
  * Старт подтверждения номера.
- * Без SMS_RU_API_ID — mock: код на экране + «Я позвонил».
- * С ключом: пытаемся callcheck; fallback — SMS с кодом.
+ * В проде (allowMock=false): при отсутствии SMS_RU_API_ID или сбое провайдера
+ * возвращается ошибка (никакого учебного/mock режима).
+ * На демо-хосте (allowMock=true): допускается mock с кодом на экране.
  */
 export async function startPhoneVerify(
   phoneE164: string,
-): Promise<StartVerifyResult> {
+  opts: { allowMock: boolean },
+): Promise<StartVerifyOutcome> {
   const code = generateCode();
   const key = apiId();
 
   if (!key) {
+    if (!opts.allowMock) {
+      return { ok: false, reason: "not_configured" };
+    }
     return {
+      ok: true,
       channel: "mock",
       dialNumber: null,
       providerCheckId: null,
       demoCode: code,
       code,
+      isMock: true,
     };
   }
 
@@ -72,11 +89,13 @@ export async function startPhoneVerify(
     };
     if (callJson.status === "OK" && callJson.check_id) {
       return {
+        ok: true,
         channel: "call",
         dialNumber: callJson.call_phone_pretty || callJson.call_phone || null,
         providerCheckId: String(callJson.check_id),
         demoCode: null,
         code,
+        isMock: false,
       };
     }
   } catch {
@@ -98,24 +117,32 @@ export async function startPhoneVerify(
     const smsJson = (await smsRes.json()) as { status?: string };
     if (smsJson.status === "OK") {
       return {
+        ok: true,
         channel: "sms",
         dialNumber: null,
         providerCheckId: null,
         demoCode: null,
         code,
+        isMock: false,
       };
     }
   } catch {
-    // fall through to mock
+    // provider failed
   }
 
-  return {
-    channel: "mock",
-    dialNumber: null,
-    providerCheckId: null,
-    demoCode: code,
-    code,
-  };
+  if (opts.allowMock) {
+    return {
+      ok: true,
+      channel: "mock",
+      dialNumber: null,
+      providerCheckId: null,
+      demoCode: code,
+      code,
+      isMock: true,
+    };
+  }
+
+  return { ok: false, reason: "provider_failed" };
 }
 
 /** Проверка callcheck у SMS.ru (клиент уже позвонил). */

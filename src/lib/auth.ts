@@ -2,14 +2,25 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import type { Role } from "@prisma/client";
 import { prisma } from "./prisma";
+import {
+  SESSION_TTL_SEC,
+  TWO_FACTOR_TTL_SEC,
+  signSessionToken,
+  signTwoFactorToken,
+  verifySessionToken,
+  verifyTwoFactorToken,
+} from "./session-token";
 
-export const AUTH_COOKIE = "autoservice_demo_user";
+export const AUTH_COOKIE = "washcore_session";
+export const LEGACY_AUTH_COOKIE = "autoservice_demo_user";
+export const TWO_FACTOR_COOKIE = "washcore_2fa_pending";
 
 export type SessionUser = {
   id: string;
   email: string;
   name: string;
   phone: string | null;
+  sessionVersion: number;
   membership: {
     id: string;
     role: Role;
@@ -21,13 +32,85 @@ export type SessionUser = {
   };
 };
 
-export async function getSession(): Promise<SessionUser | null> {
+export async function setSessionCookie(
+  userId: string,
+  sessionVersion: number,
+): Promise<void> {
+  const token = signSessionToken(userId, sessionVersion);
   const jar = await cookies();
-  const userId = jar.get(AUTH_COOKIE)?.value;
-  if (!userId) return null;
+  jar.delete(LEGACY_AUTH_COOKIE);
+  jar.delete(TWO_FACTOR_COOKIE);
+  jar.set(AUTH_COOKIE, token, {
+    httpOnly: true,
+    sameSite: "lax",
+    path: "/",
+    secure: process.env.NODE_ENV === "production",
+    maxAge: SESSION_TTL_SEC,
+  });
+}
+
+export async function setTwoFactorCookie(
+  userId: string,
+  sessionVersion: number,
+): Promise<void> {
+  const token = signTwoFactorToken(userId, sessionVersion);
+  const jar = await cookies();
+  jar.delete(AUTH_COOKIE);
+  jar.delete(LEGACY_AUTH_COOKIE);
+  jar.set(TWO_FACTOR_COOKIE, token, {
+    httpOnly: true,
+    sameSite: "lax",
+    path: "/",
+    secure: process.env.NODE_ENV === "production",
+    maxAge: TWO_FACTOR_TTL_SEC,
+  });
+}
+
+export async function clearSessionCookies(): Promise<void> {
+  const jar = await cookies();
+  jar.delete(AUTH_COOKIE);
+  jar.delete(LEGACY_AUTH_COOKIE);
+  jar.delete(TWO_FACTOR_COOKIE);
+}
+
+export async function clearTwoFactorCookie(): Promise<void> {
+  const jar = await cookies();
+  jar.delete(TWO_FACTOR_COOKIE);
+}
+
+export async function getPendingTwoFactorUser() {
+  const jar = await cookies();
+  const payload = verifyTwoFactorToken(jar.get(TWO_FACTOR_COOKIE)?.value);
+  if (!payload) return null;
 
   const user = await prisma.user.findUnique({
-    where: { id: userId },
+    where: { id: payload.uid },
+    include: {
+      memberships: {
+        include: { organization: true },
+        orderBy: { createdAt: "asc" },
+      },
+    },
+  });
+  if (!user) return null;
+  if (user.sessionVersion !== payload.sv) return null;
+  if (!user.totpEnabledAt || !user.totpSecretEnc) return null;
+
+  const platformMembership = user.memberships.find(
+    (m) => m.role === "PLATFORM_ADMIN" && m.organization.archivedAt == null,
+  );
+  if (!platformMembership) return null;
+
+  return { user, membership: platformMembership };
+}
+
+export async function getSession(): Promise<SessionUser | null> {
+  const jar = await cookies();
+  const payload = verifySessionToken(jar.get(AUTH_COOKIE)?.value);
+  if (!payload) return null;
+
+  const user = await prisma.user.findUnique({
+    where: { id: payload.uid },
     include: {
       memberships: {
         include: { organization: true },
@@ -37,6 +120,7 @@ export async function getSession(): Promise<SessionUser | null> {
   });
 
   if (!user) return null;
+  if (user.sessionVersion !== payload.sv) return null;
 
   // Мойки в архиве недоступны ни владельцу, ни сотрудникам, ни клиентам.
   const memberships = user.memberships.filter(
@@ -52,6 +136,7 @@ export async function getSession(): Promise<SessionUser | null> {
     email: user.email,
     name: user.name,
     phone: user.phone,
+    sessionVersion: user.sessionVersion,
     membership: {
       id: membership.id,
       role: membership.role,

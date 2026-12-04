@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { recordAudit } from "@/lib/audit";
 import { prisma } from "@/lib/prisma";
 import {
   ORG_FEATURE_META,
@@ -54,6 +55,19 @@ export async function updateOrgFeatureFlag(formData: FormData) {
   await prisma.organization.update({
     where: { id: organizationId },
     data: { [field]: enabled },
+  });
+
+  await recordAudit({
+    action: "accounting.feature_toggled",
+    organizationId,
+    actor: {
+      id: session.id,
+      email: session.email,
+      role: session.membership.role,
+    },
+    targetType: "Organization",
+    targetId: organizationId,
+    meta: { feature, enabled },
   });
 
   revalidateAccountingSurfaces();

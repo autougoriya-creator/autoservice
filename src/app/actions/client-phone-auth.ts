@@ -3,7 +3,8 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { unstable_rethrow } from "next/navigation";
-import { AUTH_COOKIE, homeForRole } from "@/lib/auth";
+import { recordAudit } from "@/lib/audit";
+import { homeForRole, setSessionCookie } from "@/lib/auth";
 import { resolveClientOrganization } from "@/lib/client-org";
 import { hashPassword } from "@/lib/password";
 import { phoneKey } from "@/lib/phone";
@@ -15,6 +16,14 @@ import {
   startPhoneVerify,
 } from "@/lib/phone-verify-provider";
 import { prisma } from "@/lib/prisma";
+import { consumeRateLimit, formatRetryDelay } from "@/lib/rate-limit";
+import { getClientIp } from "@/lib/request-ip";
+import {
+  PHONE_GRANT_TTL_SEC,
+  signPhoneGrantToken,
+  verifyPhoneGrantToken,
+} from "@/lib/session-token";
+import { getSiteContext, isDemoPhoneMockAllowed } from "@/lib/site-mode";
 
 export type PhoneAuthState = {
   error: string | null;
@@ -30,6 +39,11 @@ const GRANT_COOKIE = "washcore_phone_grant";
 const CHALLENGE_TTL_MS = 10 * 60 * 1000;
 const GRANT_TTL_MS = 15 * 60 * 1000;
 const MAX_ATTEMPTS = 5;
+
+const PHONE_START_IP_SHORT = { limit: 5, windowMs: 15 * 60 * 1000 };
+const PHONE_START_IP_HOUR = { limit: 15, windowMs: 60 * 60 * 1000 };
+const PHONE_CONFIRM_IP_LIMIT = { limit: 15, windowMs: 15 * 60 * 1000 };
+const MAX_PHONE_CHALLENGES_PER_HOUR = 5;
 
 async function findClientUserInOrg(organizationId: string, key: string) {
   const users = await prisma.user.findMany({
@@ -56,6 +70,36 @@ export async function startClientPhoneVerify(
   formData: FormData,
 ): Promise<PhoneAuthState> {
   try {
+    const ip = await getClientIp();
+    const shortLimit = consumeRateLimit(
+      `phone:start:15m:${ip}`,
+      PHONE_START_IP_SHORT,
+    );
+    if (!shortLimit.allowed) {
+      await recordAudit({
+        action: "phone_verify.blocked",
+        ip,
+        meta: { reason: "rate_limited_15m" },
+      });
+      return {
+        error: `Слишком много запросов. Попробуйте через ${formatRetryDelay(shortLimit.retryAfterSec)}.`,
+      };
+    }
+    const hourLimit = consumeRateLimit(
+      `phone:start:1h:${ip}`,
+      PHONE_START_IP_HOUR,
+    );
+    if (!hourLimit.allowed) {
+      await recordAudit({
+        action: "phone_verify.blocked",
+        ip,
+        meta: { reason: "rate_limited_1h" },
+      });
+      return {
+        error: `Лимит запросов на подтверждение исчерпан. Попробуйте через ${formatRetryDelay(hourLimit.retryAfterSec)}.`,
+      };
+    }
+
     const purposeRaw = String(formData.get("purpose") ?? "REGISTER");
     const purpose = purposeRaw === "RESET" ? "RESET" : "REGISTER";
     const orgSlug = String(formData.get("org") ?? "") || null;
@@ -84,18 +128,62 @@ export async function startClientPhoneVerify(
       };
     }
 
-    const recent = await prisma.phoneVerifyChallenge.count({
-      where: {
-        organizationId: org.id,
-        phoneKey: key,
-        createdAt: { gt: new Date(Date.now() - 60_000) },
-      },
-    });
-    if (recent > 0) {
+    const [recentMinute, recentHour] = await Promise.all([
+      prisma.phoneVerifyChallenge.count({
+        where: {
+          organizationId: org.id,
+          phoneKey: key,
+          createdAt: { gt: new Date(Date.now() - 60_000) },
+        },
+      }),
+      prisma.phoneVerifyChallenge.count({
+        where: {
+          organizationId: org.id,
+          phoneKey: key,
+          createdAt: { gt: new Date(Date.now() - 60 * 60 * 1000) },
+        },
+      }),
+    ]);
+
+    if (recentMinute > 0) {
       return { error: "Подождите минуту перед повторной отправкой." };
     }
+    if (recentHour >= MAX_PHONE_CHALLENGES_PER_HOUR) {
+      await recordAudit({
+        action: "phone_verify.blocked",
+        organizationId: org.id,
+        ip,
+        meta: { reason: "phone_hour_limit", purpose },
+      });
+      return {
+        error: "Слишком много попыток для этого номера. Попробуйте через час.",
+      };
+    }
 
-    const started = await startPhoneVerify(phoneE164);
+    const site = await getSiteContext();
+    const allowMock = isDemoPhoneMockAllowed(site, org.slug);
+    const started = await startPhoneVerify(phoneE164, { allowMock });
+
+    if (!started.ok) {
+      await recordAudit({
+        action: "phone_verify.blocked",
+        organizationId: org.id,
+        ip,
+        meta: {
+          reason: started.reason,
+          purpose,
+          orgSlug: org.slug,
+          host: site.host,
+        },
+      });
+      return {
+        error:
+          started.reason === "not_configured"
+            ? "Подтверждение по телефону сейчас не настроено. Обратитесь в мойку."
+            : "Не удалось отправить код подтверждения. Попробуйте позже.",
+      };
+    }
+
     const challenge = await prisma.phoneVerifyChallenge.create({
       data: {
         organizationId: org.id,
@@ -105,6 +193,7 @@ export async function startClientPhoneVerify(
         codeHash: otpCodeHash(started.code),
         dialNumber: started.dialNumber,
         providerCheckId: started.providerCheckId,
+        isMock: started.isMock,
         expiresAt: new Date(Date.now() + CHALLENGE_TTL_MS),
       },
     });
@@ -114,7 +203,7 @@ export async function startClientPhoneVerify(
         ? "Позвоните на номер ниже с этого телефона, затем нажмите «Я позвонил»."
         : started.channel === "sms"
           ? "Код отправлен в SMS."
-          : "Демо-режим: код на экране (SMS_RU_API_ID не задан).";
+          : "Демо-режим: используйте код с экрана.";
 
     return {
       error: null,
@@ -137,6 +226,17 @@ export async function confirmClientPhoneVerify(
   formData: FormData,
 ): Promise<PhoneAuthState> {
   try {
+    const ip = await getClientIp();
+    const ipLimit = consumeRateLimit(
+      `phone:confirm:15m:${ip}`,
+      PHONE_CONFIRM_IP_LIMIT,
+    );
+    if (!ipLimit.allowed) {
+      return {
+        error: `Слишком много попыток. Попробуйте через ${formatRetryDelay(ipLimit.retryAfterSec)}.`,
+      };
+    }
+
     const challengeId = String(formData.get("challengeId") ?? "");
     const mode = String(formData.get("mode") ?? "code"); // code | call
     const code = String(formData.get("code") ?? "").trim();
@@ -170,17 +270,32 @@ export async function confirmClientPhoneVerify(
             phoneDisplay: formatRuPhoneDisplay(challenge.phone),
           };
         }
-      } else {
-        // Mock без SMS_RU_API_ID: «Я позвонил» = подтверждение.
-        ok = true;
+      } else if (challenge.isMock) {
+        // Только для mock-челленджа (demo-хост / dev), никогда для реальных SMS.
+        const [site, org] = await Promise.all([
+          getSiteContext(),
+          prisma.organization.findUnique({
+            where: { id: challenge.organizationId },
+            select: { slug: true },
+          }),
+        ]);
+        if (org && isDemoPhoneMockAllowed(site, org.slug)) {
+          ok = true;
+        }
       }
     }
     if (!ok) {
       if (!/^\d{4,6}$/.test(code)) {
         return {
-          error: "Введите код из SMS / с экрана.",
+          error: challenge.isMock
+            ? "Введите код с экрана."
+            : "Введите код из SMS.",
           challengeId: challenge.id,
-          channel: challenge.dialNumber ? "call" : "sms",
+          channel: challenge.isMock
+            ? "mock"
+            : challenge.dialNumber
+              ? "call"
+              : "sms",
           dialNumber: challenge.dialNumber,
           phoneDisplay: formatRuPhoneDisplay(challenge.phone),
         };
@@ -192,7 +307,11 @@ export async function confirmClientPhoneVerify(
       return {
         error: "Неверный код.",
         challengeId: challenge.id,
-        channel: challenge.providerCheckId ? "call" : "sms",
+        channel: challenge.isMock
+          ? "mock"
+          : challenge.providerCheckId
+            ? "call"
+            : "sms",
         dialNumber: challenge.dialNumber,
         phoneDisplay: formatRuPhoneDisplay(challenge.phone),
       };
@@ -214,12 +333,12 @@ export async function confirmClientPhoneVerify(
     });
 
     const jar = await cookies();
-    jar.set(GRANT_COOKIE, grant.id, {
+    jar.set(GRANT_COOKIE, signPhoneGrantToken(grant.id), {
       httpOnly: true,
       sameSite: "lax",
       path: "/",
       secure: process.env.NODE_ENV === "production",
-      maxAge: 60 * 15,
+      maxAge: PHONE_GRANT_TTL_SEC,
     });
 
     if (challenge.purpose === "RESET") {
@@ -235,10 +354,10 @@ export async function confirmClientPhoneVerify(
 
 async function consumeGrant(purpose: "REGISTER" | "RESET") {
   const jar = await cookies();
-  const grantId = jar.get(GRANT_COOKIE)?.value;
-  if (!grantId) return null;
+  const payload = verifyPhoneGrantToken(jar.get(GRANT_COOKIE)?.value);
+  if (!payload) return null;
   const grant = await prisma.phoneVerifiedGrant.findUnique({
-    where: { id: grantId },
+    where: { id: payload.gid },
   });
   if (
     !grant ||
@@ -285,16 +404,19 @@ export async function completeClientRegistration(
     const email = `c${grant.phoneKey}@users.washcore.local`;
 
     let userId: string;
+    let sessionVersion: number;
     if (existing) {
-      await prisma.user.update({
+      const updated = await prisma.user.update({
         where: { id: existing.id },
         data: {
           name: name || existing.name,
           phone: grant.phone,
           passwordHash,
+          sessionVersion: { increment: 1 },
         },
       });
-      userId = existing.id;
+      userId = updated.id;
+      sessionVersion = updated.sessionVersion;
     } else {
       const user = await prisma.user.create({
         data: {
@@ -311,6 +433,7 @@ export async function completeClientRegistration(
         },
       });
       userId = user.id;
+      sessionVersion = user.sessionVersion;
     }
 
     if (customer) {
@@ -340,13 +463,7 @@ export async function completeClientRegistration(
 
     const jar = await cookies();
     jar.delete(GRANT_COOKIE);
-    jar.set(AUTH_COOKIE, userId, {
-      httpOnly: true,
-      sameSite: "lax",
-      path: "/",
-      secure: process.env.NODE_ENV === "production",
-      maxAge: 60 * 60 * 24 * 14,
-    });
+    await setSessionCookie(userId, sessionVersion);
 
     redirect("/client/vehicles/new?welcome=1");
   } catch (error) {
@@ -380,9 +497,13 @@ export async function completeClientPasswordReset(
       return { error: "Аккаунт не найден." };
     }
 
-    await prisma.user.update({
+    const updated = await prisma.user.update({
       where: { id: user.id },
-      data: { passwordHash: hashPassword(password), phone: grant.phone },
+      data: {
+        passwordHash: hashPassword(password),
+        phone: grant.phone,
+        sessionVersion: { increment: 1 },
+      },
     });
 
     await prisma.phoneVerifiedGrant.update({
@@ -392,12 +513,13 @@ export async function completeClientPasswordReset(
 
     const jar = await cookies();
     jar.delete(GRANT_COOKIE);
-    jar.set(AUTH_COOKIE, user.id, {
-      httpOnly: true,
-      sameSite: "lax",
-      path: "/",
-      secure: process.env.NODE_ENV === "production",
-      maxAge: 60 * 60 * 24 * 14,
+    await setSessionCookie(updated.id, updated.sessionVersion);
+    await recordAudit({
+      action: "auth.password.reset",
+      organizationId: grant.organizationId,
+      actor: { id: updated.id, email: updated.email, role: "CLIENT" },
+      targetType: "User",
+      targetId: updated.id,
     });
 
     redirect(homeForRole("CLIENT"));

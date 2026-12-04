@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { unstable_rethrow } from "next/navigation";
 import { revalidatePath } from "next/cache";
+import { recordAudit } from "@/lib/audit";
 import { PLATFORM_ORG_SLUG, requireSession } from "@/lib/auth";
 import {
   addMonths,
@@ -29,7 +30,7 @@ export async function createWashOrganization(
   formData: FormData,
 ): Promise<PlatformState> {
   try {
-    await requireSession(["PLATFORM_ADMIN"]);
+    const session = await requireSession(["PLATFORM_ADMIN"]);
 
     const name = String(formData.get("name") ?? "").trim();
     const slug = normalizeWashSlug(String(formData.get("slug") ?? ""));
@@ -78,7 +79,7 @@ export async function createWashOrganization(
 
     const passwordHash = hashPassword(ownerPassword);
 
-    await prisma.$transaction(async (tx) => {
+    const createdOrg = await prisma.$transaction(async (tx) => {
       const org = await tx.organization.create({
         data: {
           name,
@@ -115,6 +116,20 @@ export async function createWashOrganization(
 
       // Каркас: пост + классы + базовый прайс. Staff/клиентов/записи — владелец.
       await seedWashStarter(tx, org.id);
+      return org;
+    });
+
+    await recordAudit({
+      action: "platform.wash.created",
+      organizationId: createdOrg.id,
+      actor: {
+        id: session.id,
+        email: session.email,
+        role: session.membership.role,
+      },
+      targetType: "Organization",
+      targetId: createdOrg.id,
+      meta: { slug, name, ownerEmail, trialDays },
     });
 
     redirect(`/platform?created=${encodeURIComponent(slug)}`);
@@ -131,7 +146,7 @@ export async function markWashPaid(
   formData: FormData,
 ): Promise<PlatformState> {
   try {
-    await requireSession(["PLATFORM_ADMIN"]);
+    const session = await requireSession(["PLATFORM_ADMIN"]);
 
     const orgId = String(formData.get("orgId") ?? "");
     const planRaw = String(formData.get("plan") ?? "");
@@ -161,6 +176,19 @@ export async function markWashPaid(
         paidUntil,
         billingPlan: plan,
       },
+    });
+
+    await recordAudit({
+      action: "platform.wash.paid",
+      organizationId: org.id,
+      actor: {
+        id: session.id,
+        email: session.email,
+        role: session.membership.role,
+      },
+      targetType: "Organization",
+      targetId: org.id,
+      meta: { slug: org.slug, plan, paidUntil: paidUntil.toISOString() },
     });
 
     revalidateWash(org.id);
@@ -225,7 +253,7 @@ export async function setWashOwnerPassword(
   formData: FormData,
 ): Promise<PlatformState> {
   try {
-    await requireSession(["PLATFORM_ADMIN"]);
+    const session = await requireSession(["PLATFORM_ADMIN"]);
     const orgId = String(formData.get("orgId") ?? "");
     const userId = String(formData.get("userId") ?? "");
     const password = String(formData.get("password") ?? "");
@@ -239,12 +267,27 @@ export async function setWashOwnerPassword(
 
     await prisma.user.update({
       where: { id: owner.userId },
-      data: { passwordHash: hashPassword(password) },
+      data: {
+        passwordHash: hashPassword(password),
+        sessionVersion: { increment: 1 },
+      },
+    });
+    await recordAudit({
+      action: "platform.wash.owner_password_set",
+      organizationId: org.id,
+      actor: {
+        id: session.id,
+        email: session.email,
+        role: session.membership.role,
+      },
+      targetType: "User",
+      targetId: owner.userId,
+      meta: { ownerEmail: owner.user.email, slug: org.slug },
     });
     revalidateWash(org.id);
     return {
       error: null,
-      ok: `Новый пароль задан для ${owner.user.email}. Передайте его владельцу.`,
+      ok: `Новый пароль задан для ${owner.user.email} (старые сессии сброшены). Передайте его владельцу.`,
     };
   } catch (error) {
     unstable_rethrow(error);
@@ -259,7 +302,7 @@ export async function setWashTrial(
   formData: FormData,
 ): Promise<PlatformState> {
   try {
-    await requireSession(["PLATFORM_ADMIN"]);
+    const session = await requireSession(["PLATFORM_ADMIN"]);
     const orgId = String(formData.get("orgId") ?? "");
     const choice = String(formData.get("trial") ?? "");
     const [mode, daysRaw] = choice.split(":");
@@ -297,6 +340,18 @@ export async function setWashTrial(
       where: { id: org.id },
       data: { trialEndsAt },
     });
+    await recordAudit({
+      action: "platform.wash.trial_updated",
+      organizationId: org.id,
+      actor: {
+        id: session.id,
+        email: session.email,
+        role: session.membership.role,
+      },
+      targetType: "Organization",
+      targetId: org.id,
+      meta: { slug: org.slug, mode, days, trialEndsAt: trialEndsAt.toISOString() },
+    });
     revalidateWash(org.id);
     return {
       error: null,
@@ -314,7 +369,7 @@ export async function archiveWash(
   formData: FormData,
 ): Promise<PlatformState> {
   try {
-    await requireSession(["PLATFORM_ADMIN"]);
+    const session = await requireSession(["PLATFORM_ADMIN"]);
     const org = await loadWash(String(formData.get("orgId") ?? ""));
     if (!org) return { error: "Мойка не найдена." };
     if (PROTECTED_WASH_SLUGS.has(org.slug)) {
@@ -325,6 +380,18 @@ export async function archiveWash(
     await prisma.organization.update({
       where: { id: org.id },
       data: { archivedAt: new Date() },
+    });
+    await recordAudit({
+      action: "platform.wash.archived",
+      organizationId: org.id,
+      actor: {
+        id: session.id,
+        email: session.email,
+        role: session.membership.role,
+      },
+      targetType: "Organization",
+      targetId: org.id,
+      meta: { slug: org.slug, name: org.name },
     });
     revalidateWash(org.id);
     return { error: null, ok: `«${org.name}» отправлена в архив.` };
@@ -340,7 +407,7 @@ export async function restoreWash(
   formData: FormData,
 ): Promise<PlatformState> {
   try {
-    await requireSession(["PLATFORM_ADMIN"]);
+    const session = await requireSession(["PLATFORM_ADMIN"]);
     const org = await loadWash(String(formData.get("orgId") ?? ""));
     if (!org) return { error: "Мойка не найдена." };
     if (!org.archivedAt) return { error: "Мойка не в архиве." };
@@ -348,6 +415,18 @@ export async function restoreWash(
     await prisma.organization.update({
       where: { id: org.id },
       data: { archivedAt: null },
+    });
+    await recordAudit({
+      action: "platform.wash.restored",
+      organizationId: org.id,
+      actor: {
+        id: session.id,
+        email: session.email,
+        role: session.membership.role,
+      },
+      targetType: "Organization",
+      targetId: org.id,
+      meta: { slug: org.slug, name: org.name },
     });
     revalidateWash(org.id);
     return { error: null, ok: `«${org.name}» возвращена из архива.` };
@@ -364,7 +443,7 @@ export async function deleteArchivedWash(
   formData: FormData,
 ): Promise<PlatformState> {
   try {
-    await requireSession(["PLATFORM_ADMIN"]);
+    const session = await requireSession(["PLATFORM_ADMIN"]);
     const org = await loadWash(String(formData.get("orgId") ?? ""));
     if (!org) return { error: "Мойка не найдена." };
     if (PROTECTED_WASH_SLUGS.has(org.slug)) {
@@ -389,6 +468,18 @@ export async function deleteArchivedWash(
       deleteOrganizationCascade(tx, org.id),
     );
     await deleteOrphanUsers(prisma, userIds);
+    await recordAudit({
+      action: "platform.wash.deleted",
+      organizationId: org.id,
+      actor: {
+        id: session.id,
+        email: session.email,
+        role: session.membership.role,
+      },
+      targetType: "Organization",
+      targetId: org.id,
+      meta: { slug: org.slug, name: org.name },
+    });
   } catch (error) {
     unstable_rethrow(error);
     console.error("deleteArchivedWash", error);
