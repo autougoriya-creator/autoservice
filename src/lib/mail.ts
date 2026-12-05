@@ -305,3 +305,31 @@ export function buildPasswordResetEmail(opts: {
   ].join("\n");
   return { subject, text };
 }
+
+export function buildDemoRequestNotifyEmail(opts: {
+  name: string;
+  phone: string;
+  email: string;
+  createdAt: Date;
+}): { subject: string; text: string } {
+  const when = new Intl.DateTimeFormat("ru-RU", {
+    timeZone: "Asia/Yekaterinburg",
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(opts.createdAt);
+  const subject = "Заявка на демо WashCore";
+  const text = [
+    "Новая заявка на демо с портала.",
+    "",
+    `Имя: ${opts.name}`,
+    `Телефон: ${opts.phone}`,
+    `Email: ${opts.email}`,
+    `Время: ${when} (Екатеринбург)`,
+    "",
+    "— WashCore",
+  ].join("\n");
+  return { subject, text };
+}

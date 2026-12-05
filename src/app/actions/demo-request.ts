@@ -1,6 +1,11 @@
 "use server";
 
 import { headers } from "next/headers";
+import { PLATFORM_ADMIN_EMAIL } from "@/lib/auth";
+import {
+  buildDemoRequestNotifyEmail,
+  sendMail,
+} from "@/lib/mail";
 import { toRuE164 } from "@/lib/phone-ru";
 import { prisma } from "@/lib/prisma";
 
@@ -26,6 +31,89 @@ async function clientIp(): Promise<string | null> {
   const real = h.get("x-real-ip")?.trim();
   if (real) return real.slice(0, 64);
   return null;
+}
+
+/** DEMO_REQUEST_NOTIFY_TO / PLATFORM_NOTIFY_EMAIL, иначе email User PLATFORM_ADMIN. */
+async function resolveDemoNotifyTo(): Promise<string | null> {
+  const fromEnv = (
+    process.env.DEMO_REQUEST_NOTIFY_TO ??
+    process.env.PLATFORM_NOTIFY_EMAIL ??
+    ""
+  )
+    .trim()
+    .toLowerCase();
+  if (fromEnv && isValidEmail(fromEnv)) return fromEnv;
+
+  const admin = await prisma.user.findUnique({
+    where: { email: PLATFORM_ADMIN_EMAIL },
+    select: { email: true },
+  });
+  return admin?.email ?? null;
+}
+
+async function notifyDemoRequest(opts: {
+  id: string;
+  name: string;
+  phone: string;
+  email: string;
+  createdAt: Date;
+}): Promise<void> {
+  try {
+    const to = await resolveDemoNotifyTo();
+    if (!to) {
+      await prisma.auditLog.create({
+        data: {
+          action: "email.demo_request.queued",
+          targetType: "DemoRequest",
+          targetId: opts.id,
+          metaJson: JSON.stringify({
+            mode: "outbox",
+            sendError: "no_notify_recipient",
+            name: opts.name,
+            phone: opts.phone,
+            email: opts.email,
+          }).slice(0, 2000),
+        },
+      });
+      return;
+    }
+
+    const { subject, text } = buildDemoRequestNotifyEmail(opts);
+    await sendMail(
+      {
+        to,
+        subject,
+        text,
+        meta: { purpose: "DEMO_REQUEST", demoRequestId: opts.id },
+      },
+      {
+        action: "email.demo_request.queued",
+        entityType: "DemoRequest",
+        entityId: opts.id,
+      },
+    );
+  } catch (e) {
+    // Заявка уже сохранена — SMTP/outbox не должны ломать ответ формы.
+    console.error("notifyDemoRequest", e);
+    try {
+      await prisma.auditLog.create({
+        data: {
+          action: "email.demo_request.queued",
+          targetType: "DemoRequest",
+          targetId: opts.id,
+          metaJson: JSON.stringify({
+            mode: "outbox",
+            sendError: e instanceof Error ? e.message : "notify_failed",
+            name: opts.name,
+            phone: opts.phone,
+            email: opts.email,
+          }).slice(0, 2000),
+        },
+      });
+    } catch (auditErr) {
+      console.error("notifyDemoRequest audit", auditErr);
+    }
+  }
 }
 
 export async function submitDemoRequest(
@@ -78,8 +166,16 @@ export async function submitDemoRequest(
     };
   }
 
-  await prisma.demoRequest.create({
+  const row = await prisma.demoRequest.create({
     data: { name, phone, email, ip },
+  });
+
+  await notifyDemoRequest({
+    id: row.id,
+    name: row.name,
+    phone: row.phone,
+    email: row.email,
+    createdAt: row.createdAt,
   });
 
   return { error: null, ok: true };
