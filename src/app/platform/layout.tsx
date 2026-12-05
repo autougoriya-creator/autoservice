@@ -19,6 +19,7 @@ export default async function PlatformLayout({
         role="Админ системы"
         links={[
           { href: "/platform", label: "Мойки" },
+          { href: "/platform/demos", label: "Демо" },
           { href: "/platform/new", label: "Новая мойка" },
           { href: "/platform/security", label: "Безопасность" },
           { href: "/platform/audit", label: "Журнал" },
