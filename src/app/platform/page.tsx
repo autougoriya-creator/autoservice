@@ -17,6 +17,7 @@ import { ButtonLink } from "@/components/ui";
 import { PlatformMarkPaidForm } from "@/components/platform-mark-paid-form";
 import {
   ArchiveWashForm,
+  DeleteWashNowForm,
   RestoreWashForm,
 } from "@/components/platform-wash-forms";
 
@@ -145,6 +146,13 @@ export default async function PlatformHomePage({
                       <td className="px-4 py-3">
                         <div className="flex flex-wrap items-start gap-3">
                           <RestoreWashForm orgId={w.id} compact />
+                          {!PROTECTED_WASH_SLUGS.has(w.slug) ? (
+                            <DeleteWashNowForm
+                              orgId={w.id}
+                              orgName={w.name}
+                              compact
+                            />
+                          ) : null}
                           <Link
                             href={`/platform/${w.id}`}
                             className="py-1.5 text-xs font-semibold text-[var(--accent)]"
@@ -171,13 +179,14 @@ export default async function PlatformHomePage({
                 <th className="px-4 py-3">Оплата</th>
                 <th className="px-4 py-3">Карточка</th>
                 <th className="px-4 py-3">Архив</th>
+                <th className="px-4 py-3">Удалить</th>
               </tr>
             </thead>
             <tbody>
               {washes.length === 0 ? (
                 <tr>
                   <td
-                    colSpan={8}
+                    colSpan={9}
                     className="px-4 py-8 text-center text-[var(--ink-soft)]"
                   >
                     Пока нет моек.{" "}
@@ -252,6 +261,17 @@ export default async function PlatformHomePage({
                           <span className="text-xs text-[var(--ink-soft)]">—</span>
                         ) : (
                           <ArchiveWashForm
+                            orgId={w.id}
+                            orgName={w.name}
+                            compact
+                          />
+                        )}
+                      </td>
+                      <td className="px-4 py-3">
+                        {PROTECTED_WASH_SLUGS.has(w.slug) ? (
+                          <span className="text-xs text-[var(--ink-soft)]">—</span>
+                        ) : (
+                          <DeleteWashNowForm
                             orgId={w.id}
                             orgName={w.name}
                             compact
