@@ -83,14 +83,13 @@ function PortalLanding({
 
       <section className="relative z-10 mx-auto flex w-full max-w-xl flex-1 flex-col justify-center px-4 pb-[max(4.5rem,env(safe-area-inset-bottom))] pt-4 sm:px-6 sm:pb-16">
         <p className="animate-rise text-center text-[0.7rem] font-semibold uppercase tracking-[0.28em] text-[var(--accent)]">
-          Диспетчерская мойки
+          Система управления автомойкой
         </p>
         <h1 className="animate-rise-delay brand-mark mt-3 text-center text-[clamp(2.75rem,12vw,4.75rem)] leading-[0.92] text-[var(--ink)]">
           Wash<span className="text-[var(--accent)]">Core</span>
         </h1>
         <p className="animate-rise-delay-2 mx-auto mt-5 max-w-md text-center text-base leading-relaxed text-[var(--ink-soft)] sm:text-[1.05rem]">
-          Сервис для автомоек: стол смены, запись и кабинет клиента. Сотрудники
-          входят сверху. Клиенты — по ссылке своей мойки.
+          Ядро вашей мойки: все процессы — под контролем, вся выручка — в цифрах.
         </p>
 
         <div className="animate-rise-delay-2 mt-10 flex flex-col items-center gap-3">
