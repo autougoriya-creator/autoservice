@@ -21,8 +21,8 @@ import { PlatformMarkPaidForm } from "@/components/platform-mark-paid-form";
 import {
   ArchiveWashForm,
   DeleteWashForm,
+  OwnerInviteForm,
   OwnerNameForm,
-  OwnerPasswordForm,
   RestoreWashForm,
   TrialForm,
 } from "@/components/platform-wash-forms";
@@ -38,10 +38,17 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
 
 export default async function PlatformWashCardPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{
+    created?: string;
+    invite?: string;
+    invitePreview?: string;
+  }>;
 }) {
   const { id } = await params;
+  const q = await searchParams;
   const wash = await prisma.organization.findUnique({
     where: { id },
     include: {
@@ -100,6 +107,29 @@ export default async function PlatformWashCardPage({
           </a>
         </p>
       </div>
+
+      {q.created || q.invite ? (
+        <div
+          role="status"
+          className="space-y-2 rounded-md border border-[var(--line)] bg-[var(--teal-soft)]/50 px-4 py-3 text-sm text-[var(--ink)]"
+        >
+          <p>
+            {q.invite === "smtp"
+              ? "Мойка создана. Письмо владельцу отправлено."
+              : "Мойка создана. Письмо поставлено в очередь / предпросмотр ссылки:"}
+          </p>
+          {q.invitePreview ? (
+            <p className="break-all text-xs">
+              <a
+                href={q.invitePreview}
+                className="font-semibold text-[var(--accent)]"
+              >
+                {q.invitePreview}
+              </a>
+            </p>
+          ) : null}
+        </div>
+      ) : null}
 
       <div className="grid gap-6 lg:grid-cols-2">
         <section className="rounded-lg border border-[var(--line)] bg-white/80 p-5">
@@ -203,7 +233,7 @@ export default async function PlatformWashCardPage({
                   userId={m.userId}
                   name={m.user.name}
                 />
-                <OwnerPasswordForm orgId={wash.id} userId={m.userId} />
+                <OwnerInviteForm orgId={wash.id} userId={m.userId} />
               </div>
             </div>
           ))

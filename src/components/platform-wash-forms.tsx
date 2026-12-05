@@ -4,8 +4,8 @@ import { useActionState } from "react";
 import {
   archiveWash,
   deleteArchivedWash,
+  resendOwnerInvite,
   restoreWash,
-  setWashOwnerPassword,
   setWashTrial,
   updateWashOwnerName,
   type PlatformState,
@@ -28,6 +28,17 @@ function Feedback({ state }: { state: PlatformState }) {
       {state.ok ? (
         <p role="status" className="text-xs text-[var(--accent-deep)]">
           {state.ok}
+        </p>
+      ) : null}
+      {state.invitePreviewUrl ? (
+        <p className="break-all text-xs text-[var(--ink)]">
+          Ссылка:{" "}
+          <a
+            href={state.invitePreviewUrl}
+            className="font-semibold text-[var(--accent)]"
+          >
+            {state.invitePreviewUrl}
+          </a>
         </p>
       ) : null}
     </>
@@ -66,31 +77,23 @@ export function OwnerNameForm({
   );
 }
 
-export function OwnerPasswordForm({
+export function OwnerInviteForm({
   orgId,
   userId,
 }: {
   orgId: string;
   userId: string;
 }) {
-  const [state, action] = useActionState(setWashOwnerPassword, initial);
+  const [state, action] = useActionState(resendOwnerInvite, initial);
   return (
     <form action={action} className="space-y-2" autoComplete="off">
       <input type="hidden" name="orgId" value={orgId} />
       <input type="hidden" name="userId" value={userId} />
-      <label className="block text-xs font-semibold text-[var(--ink-soft)]">
-        Новый пароль (мин. 8 символов)
-        <input
-          name="password"
-          type="text"
-          required
-          minLength={8}
-          autoComplete="off"
-          className={`${fieldClass} mt-1 font-mono`}
-        />
-      </label>
+      <p className="text-xs text-[var(--ink-soft)]">
+        Пароль задаёт владелец по ссылке из письма.
+      </p>
       <SubmitButton variant="ghost" className="!w-auto px-4 py-2 text-xs">
-        Задать пароль
+        Отправить приглашение снова
       </SubmitButton>
       <Feedback state={state} />
     </form>
@@ -143,7 +146,11 @@ export function ArchiveWashForm({
       action={action}
       className="space-y-2"
       onSubmit={(e) => {
-        if (!window.confirm(`Отправить «${orgName}» в архив? Вход для мойки закроется.`)) {
+        if (
+          !window.confirm(
+            `Отправить «${orgName}» в архив? Вход для мойки закроется.`,
+          )
+        ) {
           e.preventDefault();
         }
       }}

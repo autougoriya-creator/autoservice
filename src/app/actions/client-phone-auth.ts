@@ -3,7 +3,7 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { unstable_rethrow } from "next/navigation";
-import { AUTH_COOKIE, homeForRole } from "@/lib/auth";
+import { homeForRole, setSessionCookie } from "@/lib/auth";
 import { resolveClientOrganization } from "@/lib/client-org";
 import { hashPassword } from "@/lib/password";
 import { phoneKey } from "@/lib/phone";
@@ -340,13 +340,11 @@ export async function completeClientRegistration(
 
     const jar = await cookies();
     jar.delete(GRANT_COOKIE);
-    jar.set(AUTH_COOKIE, userId, {
-      httpOnly: true,
-      sameSite: "lax",
-      path: "/",
-      secure: process.env.NODE_ENV === "production",
-      maxAge: 60 * 60 * 24 * 14,
+    const sessionUser = await prisma.user.findUnique({
+      where: { id: userId },
+      select: { sessionVersion: true },
     });
+    await setSessionCookie(userId, sessionUser?.sessionVersion ?? 0);
 
     redirect("/client/vehicles/new?welcome=1");
   } catch (error) {
@@ -380,9 +378,13 @@ export async function completeClientPasswordReset(
       return { error: "Аккаунт не найден." };
     }
 
-    await prisma.user.update({
+    const updated = await prisma.user.update({
       where: { id: user.id },
-      data: { passwordHash: hashPassword(password), phone: grant.phone },
+      data: {
+        passwordHash: hashPassword(password),
+        phone: grant.phone,
+        sessionVersion: { increment: 1 },
+      },
     });
 
     await prisma.phoneVerifiedGrant.update({
@@ -392,13 +394,7 @@ export async function completeClientPasswordReset(
 
     const jar = await cookies();
     jar.delete(GRANT_COOKIE);
-    jar.set(AUTH_COOKIE, user.id, {
-      httpOnly: true,
-      sameSite: "lax",
-      path: "/",
-      secure: process.env.NODE_ENV === "production",
-      maxAge: 60 * 60 * 24 * 14,
-    });
+    await setSessionCookie(updated.id, updated.sessionVersion);
 
     redirect(homeForRole("CLIENT"));
   } catch (error) {

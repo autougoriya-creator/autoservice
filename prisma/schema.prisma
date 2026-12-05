@@ -98,6 +98,8 @@ model User {
   phone        String?
   /// scrypt-хеш пароля (демо/вход). Без хеша вход по паролю недоступен.
   passwordHash String?
+  /// Инкремент при смене пароля — старые cookie-сессии отваливаются.
+  sessionVersion Int      @default(0)
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
@@ -107,6 +109,42 @@ model User {
   customers      Customer[]
   staffProfiles  StaffProfile[]
   stockMovements StockMovement[]
+  authTokens     AuthToken[]
+}
+
+enum AuthTokenPurpose {
+  INVITE
+  RESET
+}
+
+/// Одноразовый токен invite / сброса пароля (храним только sha256).
+model AuthToken {
+  id         String           @id @default(cuid())
+  userId     String
+  purpose    AuthTokenPurpose
+  tokenHash  String           @unique
+  expiresAt  DateTime
+  consumedAt DateTime?
+  createdAt  DateTime         @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, purpose])
+  @@index([expiresAt])
+}
+
+/// Журнал действий + dev outbox писем (когда SMTP не настроен).
+model AuditLog {
+  id         String   @id @default(cuid())
+  action     String
+  entityType String?
+  entityId   String?
+  /// JSON-строка метаданных (to, subject, body, previewUrl, …)
+  meta       String?
+  createdAt  DateTime @default(now())
+
+  @@index([action, createdAt])
+  @@index([entityType, entityId])
 }
 
 enum PhoneVerifyPurpose {
