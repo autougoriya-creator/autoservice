@@ -44,15 +44,11 @@ export default async function LoginPage({
     <div className="grain relative flex min-h-screen flex-col overflow-x-hidden">
       <header className="mx-auto flex w-full max-w-6xl items-center justify-between gap-3 px-4 py-5 pt-[max(1.25rem,env(safe-area-inset-top))] sm:px-6 sm:py-6">
         <BrandMark className="min-w-0 truncate text-xl text-[var(--ink)]" />
-        {staffOnly ? (
-          <ButtonLink href="https://demo.washcore.ru/" variant="ghost">
-            Клиенту
-          </ButtonLink>
-        ) : (
+        {!staffOnly ? (
           <ButtonLink href="https://washcore.ru/login?staff=1" variant="ghost">
             Сотрудникам
           </ButtonLink>
-        )}
+        ) : null}
       </header>
 
       <main className="mx-auto flex w-full max-w-lg flex-1 flex-col justify-center px-4 pb-[max(4rem,env(safe-area-inset-bottom))] sm:px-6 sm:pb-16">

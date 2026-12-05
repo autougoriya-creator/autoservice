@@ -599,3 +599,19 @@ model WorkOrderLine {
 
   @@index([workOrderId])
 }
+
+/// Заявка «запросить демо» с главной портала washcore.ru.
+model DemoRequest {
+  id        String   @id @default(cuid())
+  name      String
+  phone     String
+  email     String
+  /// IP отправителя (для rate limit), может быть пустым за прокси.
+  ip        String?
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([ip, createdAt])
+  @@index([email, createdAt])
+  @@index([phone, createdAt])
+}

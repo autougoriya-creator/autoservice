@@ -3,6 +3,7 @@ import { logout } from "@/app/actions/auth";
 import { getSiteContext } from "@/lib/site-mode";
 import { prisma } from "@/lib/prisma";
 import { BrandMark, ButtonLink, SubmitButton } from "@/components/ui";
+import { DemoRequestForm } from "@/components/demo-request-form";
 import { LoginForm } from "@/components/login-form";
 
 export default async function LandingPage() {
@@ -105,7 +106,9 @@ function PortalLanding({
                 В кабинет
               </ButtonLink>
             </>
-          ) : null}
+          ) : (
+            <DemoRequestForm />
+          )}
         </div>
       </section>
     </div>
