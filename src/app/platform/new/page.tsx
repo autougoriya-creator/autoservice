@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import {
   createWashOrganization,
   type PlatformState,
@@ -12,11 +12,68 @@ const initial: PlatformState = { error: null };
 const fieldClass =
   "w-full rounded-md border border-[var(--line)] bg-white px-3 py-2.5 text-sm text-[var(--ink)] outline-none ring-[var(--accent)] focus:ring-2";
 
+/** Клиентский транслит RU→латиница (зеркалит lib/slug). */
+const RU_TO_LAT: Record<string, string> = {
+  а: "a",
+  б: "b",
+  в: "v",
+  г: "g",
+  д: "d",
+  е: "e",
+  ё: "e",
+  ж: "zh",
+  з: "z",
+  и: "i",
+  й: "y",
+  к: "k",
+  л: "l",
+  м: "m",
+  н: "n",
+  о: "o",
+  п: "p",
+  р: "r",
+  с: "s",
+  т: "t",
+  у: "u",
+  ф: "f",
+  х: "h",
+  ц: "ts",
+  ч: "ch",
+  ш: "sh",
+  щ: "sch",
+  ъ: "",
+  ы: "y",
+  ь: "",
+  э: "e",
+  ю: "yu",
+  я: "ya",
+};
+
+function slugifyName(name: string): string {
+  const lower = name.trim().toLowerCase();
+  let out = "";
+  for (const ch of lower) {
+    if (RU_TO_LAT[ch] !== undefined) out += RU_TO_LAT[ch];
+    else if (/[a-z0-9]/.test(ch)) out += ch;
+    else if (/[\s_/.,—–-]+/.test(ch) || ch === "«" || ch === "»" || ch === '"')
+      out += "-";
+  }
+  return out
+    .replace(/[^a-z0-9-]/g, "")
+    .replace(/-+/g, "-")
+    .replace(/^-|-$/g, "")
+    .slice(0, 32)
+    .replace(/-$/g, "");
+}
+
 export default function PlatformNewWashPage() {
   const [state, action, pending] = useActionState(
     createWashOrganization,
     initial,
   );
+  const [name, setName] = useState("");
+  const [slug, setSlug] = useState("");
+  const [slugTouched, setSlugTouched] = useState(false);
 
   return (
     <div className="mx-auto max-w-lg space-y-6">
@@ -44,6 +101,12 @@ export default function PlatformNewWashPage() {
             id="name"
             name="name"
             required
+            value={name}
+            onChange={(e) => {
+              const v = e.target.value;
+              setName(v);
+              if (!slugTouched) setSlug(slugifyName(v));
+            }}
             placeholder="Автомойка Север"
             className={fieldClass}
           />
@@ -59,6 +122,11 @@ export default function PlatformNewWashPage() {
             id="slug"
             name="slug"
             required
+            value={slug}
+            onChange={(e) => {
+              setSlugTouched(true);
+              setSlug(e.target.value.toLowerCase());
+            }}
             placeholder="sever"
             pattern="[a-z0-9]+(-[a-z0-9]+)*"
             className={fieldClass}
@@ -108,23 +176,6 @@ export default function PlatformNewWashPage() {
             type="email"
             required
             autoComplete="off"
-            className={fieldClass}
-          />
-        </div>
-        <div>
-          <label
-            htmlFor="ownerPassword"
-            className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.12em] text-[var(--ink-soft)]"
-          >
-            Пароль владельца
-          </label>
-          <input
-            id="ownerPassword"
-            name="ownerPassword"
-            type="password"
-            required
-            minLength={8}
-            autoComplete="new-password"
             className={fieldClass}
           />
         </div>

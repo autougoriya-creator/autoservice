@@ -11,9 +11,8 @@ import {
   isBillingPlan,
   type BillingPlan,
 } from "@/lib/billing";
-import { hashPassword } from "@/lib/password";
 import { seedWashStarter } from "@/lib/org-starter";
-import { isValidWashSlug, normalizeWashSlug } from "@/lib/slug";
+import { isValidWashSlug, normalizeWashSlug, slugifyWashName } from "@/lib/slug";
 import {
   PROTECTED_WASH_SLUGS,
   archiveDeleteAfter,
@@ -21,9 +20,32 @@ import {
   deleteOrganizationCascade,
   deleteOrphanUsers,
 } from "@/lib/org-archive";
+import { sendOwnerInvite } from "@/lib/owner-invite";
 import { prisma } from "@/lib/prisma";
 
-export type PlatformState = { error: string | null; ok?: string | null };
+export type PlatformState = {
+  error: string | null;
+  ok?: string | null;
+  /** Предпросмотр invite-ссылки, если письмо ушло в outbox / для демо */
+  invitePreviewUrl?: string | null;
+  inviteMode?: "smtp" | "outbox" | null;
+};
+
+async function uniqueWashSlug(preferred: string): Promise<string | null> {
+  const base = normalizeWashSlug(preferred) || "wash";
+  const clipped = base.slice(0, 28) || "wash";
+  for (let i = 0; i < 50; i++) {
+    const candidate =
+      i === 0 ? clipped.slice(0, 32) : `${clipped.slice(0, 28)}-${i + 1}`;
+    if (!isValidWashSlug(candidate)) continue;
+    const taken = await prisma.organization.findUnique({
+      where: { slug: candidate },
+      select: { id: true },
+    });
+    if (!taken) return candidate;
+  }
+  return null;
+}
 
 export async function createWashOrganization(
   _prev: PlatformState,
@@ -33,37 +55,40 @@ export async function createWashOrganization(
     const session = await requireSession(["PLATFORM_ADMIN"]);
 
     const name = String(formData.get("name") ?? "").trim();
-    const slug = normalizeWashSlug(String(formData.get("slug") ?? ""));
+    const slugRaw = String(formData.get("slug") ?? "").trim();
     const ownerName = String(formData.get("ownerName") ?? "").trim();
     const ownerEmail = String(formData.get("ownerEmail") ?? "")
       .trim()
       .toLowerCase();
-    const ownerPassword = String(formData.get("ownerPassword") ?? "");
     const trialDaysRaw = String(formData.get("trialDays") ?? "14");
     const trialDays = trialDaysRaw === "30" ? 30 : 14;
 
     if (name.length < 2) {
       return { error: "Укажите название мойки." };
     }
+
+    let slug = normalizeWashSlug(slugRaw || slugifyWashName(name));
     if (!isValidWashSlug(slug)) {
-      return {
-        error:
-          "Slug: латиница/цифры/дефис, 2–32 символа. Нельзя: demo, www, api, app и служебные.",
-      };
+      const auto = await uniqueWashSlug(slugifyWashName(name) || "wash");
+      if (!auto) {
+        return {
+          error:
+            "Slug: латиница/цифры/дефис, 2–32 символа. Нельзя: demo, www, api, app и служебные.",
+        };
+      }
+      slug = auto;
+    } else {
+      const taken = await prisma.organization.findUnique({ where: { slug } });
+      if (taken) {
+        return { error: `Slug «${slug}» уже занят.` };
+      }
     }
+
     if (ownerName.length < 2) {
       return { error: "Укажите имя владельца." };
     }
     if (!ownerEmail.includes("@")) {
       return { error: "Укажите email владельца." };
-    }
-    if (ownerPassword.length < 8) {
-      return { error: "Пароль владельца не короче 8 символов." };
-    }
-
-    const slugTaken = await prisma.organization.findUnique({ where: { slug } });
-    if (slugTaken) {
-      return { error: `Slug «${slug}» уже занят.` };
     }
 
     const emailTaken = await prisma.user.findUnique({
@@ -77,16 +102,13 @@ export async function createWashOrganization(
     trialEndsAt.setDate(trialEndsAt.getDate() + trialDays);
     trialEndsAt.setHours(23, 59, 59, 999);
 
-    const passwordHash = hashPassword(ownerPassword);
-
-    const createdOrg = await prisma.$transaction(async (tx) => {
+    const { orgId, ownerId } = await prisma.$transaction(async (tx) => {
       const org = await tx.organization.create({
         data: {
           name,
           slug,
           workOrderSeq: 0,
           adminUpsellBonusPercent: 0,
-          // Боевая мойка стартует без доп. модулей — владелец включает в «Учёт».
           featureStaffPayroll: false,
           featureClientLoyalty: false,
           featureWarehouse: false,
@@ -98,11 +120,12 @@ export async function createWashOrganization(
         },
       });
 
+      // Пароль не задаём — владелец установит по invite-ссылке.
       const owner = await tx.user.create({
         data: {
           email: ownerEmail,
           name: ownerName,
-          passwordHash,
+          passwordHash: null,
         },
       });
 
@@ -114,25 +137,39 @@ export async function createWashOrganization(
         },
       });
 
-      // Каркас: пост + классы + базовый прайс. Staff/клиентов/записи — владелец.
       await seedWashStarter(tx, org.id);
-      return org;
+      return { orgId: org.id, ownerId: owner.id };
     });
 
     await recordAudit({
       action: "platform.wash.created",
-      organizationId: createdOrg.id,
+      organizationId: orgId,
       actor: {
         id: session.id,
         email: session.email,
         role: session.membership.role,
       },
       targetType: "Organization",
-      targetId: createdOrg.id,
-      meta: { slug, name, ownerEmail, trialDays },
+      targetId: orgId,
+      meta: { slug, name, ownerEmail, trialDays, invite: true },
     });
 
-    redirect(`/platform?created=${encodeURIComponent(slug)}`);
+    const invite = await sendOwnerInvite({
+      userId: ownerId,
+      ownerName,
+      ownerEmail,
+      washName: name,
+      washSlug: slug,
+    });
+
+    const q = new URLSearchParams({
+      created: slug,
+      invite: invite.mode,
+    });
+    if (invite.mode === "outbox" && invite.previewUrl) {
+      q.set("invitePreview", invite.previewUrl);
+    }
+    redirect(`/platform/${orgId}?${q.toString()}`);
   } catch (error) {
     unstable_rethrow(error);
     console.error("createWashOrganization", error);
@@ -248,7 +285,8 @@ export async function updateWashOwnerName(
   }
 }
 
-export async function setWashOwnerPassword(
+/** Повторная отправка invite (админ пароль владельцу не задаёт). */
+export async function resendOwnerInvite(
   _prev: PlatformState,
   formData: FormData,
 ): Promise<PlatformState> {
@@ -256,24 +294,21 @@ export async function setWashOwnerPassword(
     const session = await requireSession(["PLATFORM_ADMIN"]);
     const orgId = String(formData.get("orgId") ?? "");
     const userId = String(formData.get("userId") ?? "");
-    const password = String(formData.get("password") ?? "");
-    if (password.length < 8) {
-      return { error: "Пароль не короче 8 символов." };
-    }
 
     const org = await loadWash(orgId);
     const owner = org ? await loadWashOwner(org.id, userId) : null;
     if (!org || !owner) return { error: "Владелец не найден." };
 
-    await prisma.user.update({
-      where: { id: owner.userId },
-      data: {
-        passwordHash: hashPassword(password),
-        sessionVersion: { increment: 1 },
-      },
+    const invite = await sendOwnerInvite({
+      userId: owner.userId,
+      ownerName: owner.user.name,
+      ownerEmail: owner.user.email,
+      washName: org.name,
+      washSlug: org.slug,
     });
+
     await recordAudit({
-      action: "platform.wash.owner_password_set",
+      action: "platform.wash.owner_invite_resent",
       organizationId: org.id,
       actor: {
         id: session.id,
@@ -282,17 +317,28 @@ export async function setWashOwnerPassword(
       },
       targetType: "User",
       targetId: owner.userId,
-      meta: { ownerEmail: owner.user.email, slug: org.slug },
+      meta: { ownerEmail: owner.user.email, slug: org.slug, mode: invite.mode },
     });
+
     revalidateWash(org.id);
+    if (invite.mode === "smtp") {
+      return {
+        error: null,
+        ok: `Письмо отправлено на ${owner.user.email}.`,
+        inviteMode: "smtp",
+        invitePreviewUrl: null,
+      };
+    }
     return {
       error: null,
-      ok: `Новый пароль задан для ${owner.user.email} (старые сессии сброшены). Передайте его владельцу.`,
+      ok: "Письмо поставлено в очередь (SMTP не настроен) — предпросмотр ссылки ниже.",
+      inviteMode: "outbox",
+      invitePreviewUrl: invite.previewUrl ?? null,
     };
   } catch (error) {
     unstable_rethrow(error);
-    console.error("setWashOwnerPassword", error);
-    return { error: "Не удалось задать пароль." };
+    console.error("resendOwnerInvite", error);
+    return { error: "Не удалось отправить приглашение." };
   }
 }
 

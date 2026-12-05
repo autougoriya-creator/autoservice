@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState } from "react";
 import {
   loginWithPassword,
@@ -122,7 +123,18 @@ export function LoginForm({
       <SubmitButton className={pending ? "opacity-70" : ""}>
         {pending ? "Входим…" : submitLabel}
       </SubmitButton>
-      {isClient ? <ClientAuthLinks /> : null}
+      {isClient ? (
+        <ClientAuthLinks />
+      ) : (
+        <p className="text-center text-sm text-[var(--ink-soft)]">
+          <Link
+            href="/forgot-password"
+            className="font-semibold text-[var(--accent)]"
+          >
+            Забыл пароль
+          </Link>
+        </p>
+      )}
     </form>
   );
 }

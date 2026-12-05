@@ -115,6 +115,28 @@ model User {
   customers      Customer[]
   staffProfiles  StaffProfile[]
   stockMovements StockMovement[]
+  authTokens     AuthToken[]
+}
+
+enum AuthTokenPurpose {
+  INVITE
+  RESET
+}
+
+/// Одноразовый токен invite / сброса пароля (храним только sha256).
+model AuthToken {
+  id         String           @id @default(cuid())
+  userId     String
+  purpose    AuthTokenPurpose
+  tokenHash  String           @unique
+  expiresAt  DateTime
+  consumedAt DateTime?
+  createdAt  DateTime         @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, purpose])
+  @@index([expiresAt])
 }
 
 /// Журнал критичных действий (входы, 2FA, пароли, мойки, удаления).
