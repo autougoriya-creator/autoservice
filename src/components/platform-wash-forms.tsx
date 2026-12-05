@@ -4,6 +4,7 @@ import { useActionState } from "react";
 import {
   archiveWash,
   deleteArchivedWash,
+  deleteWashNow,
   resendOwnerInvite,
   restoreWash,
   setWashTrial,
@@ -224,6 +225,43 @@ export function DeleteWashForm({
       </label>
       <SubmitButton variant="dark" className="!w-auto px-4 py-2 text-xs">
         Удалить навсегда
+      </SubmitButton>
+      <Feedback state={state} />
+    </form>
+  );
+}
+
+/** Сразу, без года в архиве (для разработки). demo/_platform не показывать. */
+export function DeleteWashNowForm({
+  orgId,
+  orgName,
+  compact = false,
+}: {
+  orgId: string;
+  orgName: string;
+  compact?: boolean;
+}) {
+  const [state, action] = useActionState(deleteWashNow, initial);
+  return (
+    <form
+      action={action}
+      className="space-y-2"
+      onSubmit={(e) => {
+        if (
+          !window.confirm(
+            `Удалить безвозвратно мойку «${orgName}»? Все данные будут стёрты сразу, без архива.`,
+          )
+        ) {
+          e.preventDefault();
+        }
+      }}
+    >
+      <input type="hidden" name="orgId" value={orgId} />
+      <SubmitButton
+        variant="dark"
+        className={`!w-auto ${compact ? "px-3 py-1.5" : "px-4 py-2"} text-xs`}
+      >
+        Удалить мойку
       </SubmitButton>
       <Feedback state={state} />
     </form>

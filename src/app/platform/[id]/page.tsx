@@ -21,6 +21,7 @@ import { PlatformMarkPaidForm } from "@/components/platform-mark-paid-form";
 import {
   ArchiveWashForm,
   DeleteWashForm,
+  DeleteWashNowForm,
   OwnerInviteForm,
   OwnerNameForm,
   RestoreWashForm,
@@ -204,6 +205,19 @@ export default async function PlatformWashCardPage({
           ) : (
             <ArchiveWashForm orgId={wash.id} orgName={wash.name} />
           )}
+        </section>
+      ) : null}
+
+      {!protectedWash ? (
+        <section className="space-y-3 rounded-lg border border-red-200 bg-white/80 p-5">
+          <h2 className="text-sm font-semibold uppercase tracking-[0.12em] text-red-700">
+            Удаление
+          </h2>
+          <p className="text-xs text-[var(--ink-soft)]">
+            Полное каскадное удаление сразу, без года в архиве. Действие
+            безвозвратное.
+          </p>
+          <DeleteWashNowForm orgId={wash.id} orgName={wash.name} />
         </section>
       ) : null}
 

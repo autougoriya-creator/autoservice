@@ -534,3 +534,44 @@ export async function deleteArchivedWash(
   revalidatePath("/platform");
   redirect("/platform?tab=archive&deleted=1");
 }
+
+/**
+ * Dev/ops: полное каскадное удаление сразу (без года в архиве).
+ * demo и _platform защищены.
+ */
+export async function deleteWashNow(
+  _prev: PlatformState,
+  formData: FormData,
+): Promise<PlatformState> {
+  try {
+    const session = await requireSession(["PLATFORM_ADMIN"]);
+    const org = await loadWash(String(formData.get("orgId") ?? ""));
+    if (!org) return { error: "Мойка не найдена." };
+    if (PROTECTED_WASH_SLUGS.has(org.slug)) {
+      return { error: "Эту мойку нельзя удалить." };
+    }
+
+    const userIds = await prisma.$transaction((tx) =>
+      deleteOrganizationCascade(tx, org.id),
+    );
+    await deleteOrphanUsers(prisma, userIds);
+    await recordAudit({
+      action: "platform.wash.deleted",
+      organizationId: org.id,
+      actor: {
+        id: session.id,
+        email: session.email,
+        role: session.membership.role,
+      },
+      targetType: "Organization",
+      targetId: org.id,
+      meta: { slug: org.slug, name: org.name, immediate: true },
+    });
+  } catch (error) {
+    unstable_rethrow(error);
+    console.error("deleteWashNow", error);
+    return { error: "Не удалось удалить мойку." };
+  }
+  revalidatePath("/platform");
+  redirect("/platform?deleted=1");
+}
